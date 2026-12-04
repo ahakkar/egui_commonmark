@@ -194,6 +194,37 @@ impl<'f> CommonMarkViewer<'f> {
         self
     }
 
+    /// The background of a table's header row in light mode. By default the header
+    /// row has no fill, in either mode.
+    ///
+    /// Only affects the runtime parser, not the `egui_commonmark_macros` macros.
+    pub fn table_header_fill_light(mut self, color: egui::Color32) -> Self {
+        self.options.table_header_fill_light = Some(color);
+        self
+    }
+
+    /// The background of a table's header row in dark mode. By default the header
+    /// row has no fill, in either mode.
+    ///
+    /// Only affects the runtime parser, not the `egui_commonmark_macros` macros.
+    pub fn table_header_fill_dark(mut self, color: egui::Color32) -> Self {
+        self.options.table_header_fill_dark = Some(color);
+        self
+    }
+
+    /// Whether the body rows of a table are striped. By default this is `true`: every
+    /// other body row is filled with egui's grid stripe colour. Without a header fill
+    /// the stripes are on the first, third, … body rows. With one, as set by
+    /// [`table_header_fill_light`](Self::table_header_fill_light) and
+    /// [`table_header_fill_dark`](Self::table_header_fill_dark), they are on the
+    /// second, fourth, … body rows, so that the first stripe doesn't touch the header.
+    ///
+    /// Only affects the runtime parser, not the `egui_commonmark_macros` macros.
+    pub fn table_striped(mut self, striped: bool) -> Self {
+        self.options.table_striped = striped;
+        self
+    }
+
     /// The maximum size images are allowed to be. They will be scaled down if
     /// they are larger
     pub fn max_image_width(mut self, width: Option<usize>) -> Self {

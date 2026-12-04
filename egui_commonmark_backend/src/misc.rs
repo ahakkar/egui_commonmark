@@ -297,7 +297,14 @@ impl Style {
         }
 
         if self.code {
+            // A row of inline code no taller than a row of the text around it, so that
+            // code whose font's row is taller doesn't make the row taller and move the
+            // text after it down. egui centres the code in the row as before.
+            let row_height = |text: &RichText| ui.fonts_mut(|f| text.font_height(f, ui.style()));
+            let text_row = row_height(&text);
             text = text.code();
+            let code_row = row_height(&text);
+            text = text.line_height(Some(code_row.min(text_row)));
         }
 
         text

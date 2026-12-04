@@ -48,6 +48,10 @@
   item's text, and a task list checkbox's bottom edge is on the text's baseline,
   instead of both being centred in the row. The macros keep the old layout
   ([#24](https://github.com/ahakkar/egui_commonmark/issues/24)).
+- Text after inline code stays on the baseline of the text before it when the
+  code's font has a taller row than the text's, instead of moving down by up to a
+  pixel. The macros keep the old layout
+  ([#25](https://github.com/ahakkar/egui_commonmark/issues/25)).
 
 ## 0.27.0 - 2026-12-01
 

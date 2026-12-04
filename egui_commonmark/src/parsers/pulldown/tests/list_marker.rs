@@ -125,6 +125,7 @@ fn render(markdown: &str, case: Case) -> Frame {
     let icon_width = ctx.global_style().spacing.icon_width;
     let mut cache = CommonMarkCache::default();
     let mut frame = Frame::default();
+
     // The first pass only measures tables
     for _ in 0..2 {
         let input = egui::RawInput {
@@ -146,6 +147,7 @@ fn render(markdown: &str, case: Case) -> Frame {
             .for_each(|s| collect(&s.shape, icon_width, &mut frame));
         output.drop_without_applying_deltas();
     }
+
     frame
 }
 
@@ -430,6 +432,7 @@ fn definition_text_stays_on_one_baseline() {
         println!("{case:?}");
         let frame = render("Term\n: Plain *emph* tail\n", case);
         let plain = baseline(text(&frame, "Plain "));
+
         for t in ["emph", " tail"] {
             assert_within(
                 baseline(text(&frame, t)),

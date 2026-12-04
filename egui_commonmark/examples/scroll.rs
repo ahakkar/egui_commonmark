@@ -37,12 +37,15 @@ impl eframe::App for App {
             ui.horizontal(|ui| {
                 ui.label("Search:");
                 let response = ui.text_edit_singleline(self.cache.search_query_mut(&id));
+
                 if response.changed() {
                     self.cache.update_search_matches(&id, &self.content);
                 }
+
                 // Re-request focus so that repeated Enter presses keep working without having to
                 // click back into the box each time.
                 let enter_pressed = ui.input(|i| i.key_pressed(egui::Key::Enter));
+
                 if enter_pressed {
                     response.request_focus();
                 }
@@ -58,6 +61,7 @@ impl eframe::App for App {
                 {
                     self.cache.go_to_match(&id, -1);
                 }
+
                 if ui.button("Next").clicked()
                     || (enter_pressed && !ui.input(|i| i.modifiers.shift))
                 {
@@ -117,6 +121,7 @@ fn main() -> eframe::Result {
                     cc.egui_ctx.set_theme(egui::Theme::Dark);
                 }
             }
+
             Ok(Box::new(App {
                 cache: CommonMarkCache::default(),
                 viewport_cache,
@@ -164,5 +169,6 @@ vec.push({i});
 "#
         );
     }
+
     text
 }

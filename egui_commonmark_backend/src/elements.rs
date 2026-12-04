@@ -5,6 +5,7 @@ use std::ops::Range;
 #[inline]
 pub fn rule(ui: &mut Ui, end_line: bool) {
     ui.add(egui::Separator::default().horizontal());
+
     // This does not add a new line, but instead ends the separator
     if end_line {
         newline(ui);
@@ -244,6 +245,7 @@ pub fn label_with_search_highlight(
     if ui.is_rect_visible(response.rect) {
         let response_color = ui.style().visuals.text_color();
         let selectable = ui.style().interaction.selectable_labels;
+
         if selectable {
             egui::text_selection::LabelSelectionState::label_text_selection(
                 ui,
@@ -271,6 +273,7 @@ pub fn highlight_rect_for_byte_range(
     local_byte_range: Range<usize>,
 ) -> Option<Rect> {
     let text = &galley.job.text;
+
     if local_byte_range.start >= local_byte_range.end {
         return None;
     }
@@ -363,15 +366,18 @@ pub fn code_block<'t>(
     if copied_icon && !copy_button.hovered() {
         ui.memory_mut(|m| *m.data.get_temp_mut_or_default(persistent_id) = false);
     }
+
     if !copied_icon && copy_button.clicked() {
         ui.memory_mut(|m| *m.data.get_temp_mut_or_default(persistent_id) = true);
     }
 
     if copy_button.clicked() {
         use egui::TextBuffer as _;
+
         let copy_text = if let Some(cursor) = output.cursor_range {
             let selected_chars = cursor.as_sorted_char_range();
             let selected_text = text.char_range(selected_chars);
+
             if selected_text.is_empty() {
                 text.to_owned()
             } else {
@@ -380,6 +386,7 @@ pub fn code_block<'t>(
         } else {
             text.to_owned()
         };
+
         ui.copy_text(copy_text);
     }
 
@@ -404,6 +411,7 @@ fn copy_button(ui: &mut Ui, copied: bool) -> egui::Response {
         let stroke = ui.style().interact(&response).fg_stroke;
         let icon = rect.shrink(size * 0.15);
         let painter = ui.painter();
+
         if copied {
             let point = |x: f32, y: f32| icon.lerp_inside(egui::vec2(x, y));
             painter.line(
@@ -420,6 +428,7 @@ fn copy_button(ui: &mut Ui, copied: bool) -> egui::Response {
                 Vec2::splat(side),
             );
             painter.rect_stroke(back, radius, stroke, egui::StrokeKind::Middle);
+
             // Fill the front square to hide the part of the back square under it
             painter.rect(
                 front,

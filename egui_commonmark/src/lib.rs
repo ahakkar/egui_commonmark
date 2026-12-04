@@ -418,6 +418,7 @@ impl<'f> CommonMarkViewer<'f> {
         func: Option<&'f RenderCodeBlockFn>,
     ) -> Self {
         let identifier = identifier.into();
+
         if let Some(func) = func {
             self.options.codeblock_fns.insert(identifier, func);
         } else {
@@ -619,6 +620,7 @@ impl List {
     /// Draws the bullet or number of an item. The caller starts the item's row.
     pub fn start_item(&mut self, ui: &mut egui::Ui, options: &CommonMarkOptions) {
         let len = self.items.len();
+
         if let Some(item) = self.items.last_mut() {
             item.has_items = true;
             ui.label(" ".repeat((len - 1) * options.indentation_spaces));

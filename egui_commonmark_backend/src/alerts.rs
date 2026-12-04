@@ -21,6 +21,7 @@ pub fn alert_ui(alert: &Alert, ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) 
         ui.colored_label(alert.accent_color, alert.icon.to_string());
         ui.add_space(3.0);
         ui.colored_label(alert.accent_color, &alert.identifier_rendered);
+
         // end line
         newline(ui);
         add_contents(ui);
@@ -42,6 +43,7 @@ impl Default for AlertBundle {
 impl AlertBundle {
     pub fn from_alerts(alerts: Vec<Alert>) -> Self {
         let mut map = HashMap::with_capacity(alerts.len());
+
         for alert in alerts {
             // Store it the way it will be in text to make lookup easier
             map.insert(format!("[!{}]", alert.identifier), alert);

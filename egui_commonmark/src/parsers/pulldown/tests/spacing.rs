@@ -36,6 +36,7 @@ fn layout_with(
     ctx.set_fonts(egui::FontDefinitions::default());
     let mut cache = CommonMarkCache::default();
     let mut texts = Vec::new();
+
     // The first pass only measures the tables
     for _ in 0..2 {
         let input = egui::RawInput {
@@ -55,6 +56,7 @@ fn layout_with(
             .for_each(|s| collect(&s.shape, &mut texts));
         output.drop_without_applying_deltas();
     }
+
     texts
 }
 
@@ -119,6 +121,7 @@ fn block_quotes_in_loose_list_item_are_a_gap_apart() {
 #[test]
 fn blocks_in_tight_list_item_start_below_its_text() {
     let gap = paragraph_gap();
+
     for block in ["```\n  Block\n  ```", "> Block", "| Block |\n  |---|"] {
         let tight = layout(&format!("- Item\n  {block}\n- Next\n"));
         let loose = layout(&format!("- Item\n\n  {block}\n- Next\n"));
@@ -158,6 +161,7 @@ fn tight_list_items_are_a_fraction_of_a_row_apart() {
     let gap = paragraph_gap();
     let item_gap = item_gap();
     assert!(item_gap > 0.0);
+
     for list in ["- One\n- Two\n- Three\n", "1. One\n2. Two\n3. Three\n"] {
         let list = spaced_layout(&format!("Before\n\n{list}\nAfter\n"));
         assert_close(space(&list, "Before", "One"), gap);
@@ -170,6 +174,7 @@ fn tight_list_items_are_a_fraction_of_a_row_apart() {
 #[test]
 fn tight_list_items_in_block_quote_are_a_fraction_of_a_row_apart() {
     let item_gap = item_gap();
+
     for quote in ["> - One\n> - Two\n", "> [!NOTE]\n> - One\n> - Two\n"] {
         let list = spaced_layout(quote);
         assert_close(space(&list, "One", "Two"), item_gap);
@@ -218,6 +223,7 @@ fn list_item_spacing_sets_the_gap_between_tight_list_items() {
     let row = rect(&layout("One\n"), "One").height();
     let markdown = "- One\n- Two\n  - a\n  - b\n- Three\n\nAfter\n";
     let default = layout(markdown);
+
     for rows in [0.0, 0.5, 1.0] {
         let list = layout_with(|| CommonMarkViewer::new().list_item_spacing(rows), markdown);
         assert_close(space(&list, "One", "Two"), rows * row);
@@ -324,12 +330,14 @@ fn last_block_in_top_level_block_quote_is_spaced_as_at_top_level() {
         let quoted: String = block.lines().map(|l| format!("> {l}\n")).collect();
         let top = layout(&format!("{block}\n\nAfter\n"));
         let quote = layout(&format!("{quoted}\nAfter\n"));
+
         let bottom = |doc: &[(String, egui::Rect)]| {
             doc.iter()
                 .filter(|(t, _)| t != "After")
                 .map(|(_, r)| r.bottom())
                 .fold(f32::MIN, f32::max)
         };
+
         assert_close(
             rect(&quote, "After").top() - bottom(&quote),
             rect(&top, "After").top() - bottom(&top),
@@ -381,6 +389,7 @@ fn viewport_cache_renders_block_quotes_as_a_full_render_does() {
     use egui_commonmark_backend::misc::viewer_cache;
 
     let mut doc = String::new();
+
     for i in 0..60 {
         doc += &format!("Before {i}\n\n> Quote {i}\n\nAfter {i}\n\n> [!NOTE]\n> Alert {i}\n\n");
     }
@@ -394,11 +403,13 @@ fn viewport_cache_renders_block_quotes_as_a_full_render_does() {
         ctx.all_styles_mut(|s| s.scroll_animation = egui::style::ScrollAnimation::none());
         let mut cache = CommonMarkCache::default();
         let mut texts = Vec::new();
+
         // The first frame renders the whole document and records its split points
         for frame in 0..4 {
             if frame == 1 {
                 viewer_cache(&mut cache, &id).set_scroll_delta(egui::vec2(0.0, -5000.0));
             }
+
             let input = egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
@@ -416,6 +427,7 @@ fn viewport_cache_renders_block_quotes_as_a_full_render_does() {
                 );
             });
             texts.clear();
+
             for s in &output.shapes {
                 if let egui::Shape::Text(t) = &s.shape
                     && t.galley.text().contains(char::is_numeric)
@@ -424,8 +436,10 @@ fn viewport_cache_renders_block_quotes_as_a_full_render_does() {
                     texts.push((t.galley.text().to_owned(), rect));
                 }
             }
+
             output.drop_without_applying_deltas();
         }
+
         texts
     };
 
@@ -437,10 +451,12 @@ fn viewport_cache_renders_block_quotes_as_a_full_render_does() {
     );
     let mut compared = 0;
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
+
     for (text, rect_in_full) in full.iter().filter(|(_, r)| screen.contains_rect(*r)) {
         assert_close(rect(&viewport, text).top(), rect_in_full.top());
         compared += 1;
     }
+
     assert!(compared > 10, "only {compared} texts were compared");
 }
 
@@ -468,6 +484,7 @@ fn definition_list_in_block_quote_is_rendered_as_at_top_level() {
         rect(&quote, "Definition").left() - rect(&quote, "Term").left(),
         rect(&top, "Definition").left() - rect(&top, "Term").left(),
     );
+
     // The block after the quote is a gap from it, as after any block quote
     assert_close(space(&quote, "Definition", "After"), paragraph_gap());
 }
@@ -489,6 +506,7 @@ fn list_item_in_block_quote_wraps_as_at_top_level() {
         let output = ctx.run_ui(input, |ui| {
             CommonMarkViewer::new().show(ui, &mut cache, markdown);
         });
+
         fn collect(shape: &egui::Shape, text: &str, out: &mut Vec<f32>) {
             match shape {
                 egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| collect(s, text, out)),
@@ -498,6 +516,7 @@ fn list_item_in_block_quote_wraps_as_at_top_level() {
                 _ => {}
             }
         }
+
         let mut lefts = Vec::new();
         output
             .shapes
@@ -513,16 +532,20 @@ fn list_item_in_block_quote_wraps_as_at_top_level() {
 
     let long = "word ".repeat(200);
     let long = long.trim_end();
+
     for list in [format!("- {long}\n"), format!("1. {long}\n")] {
         let quoted: String = list.lines().map(|l| format!("> {l}\n")).collect();
         let top = row_lefts(&list, long);
         assert!(top.len() > 3, "does not wrap: {list:?}");
+
         // The rows line up with the item's text, to the right of its marker
         for left in &top[1..] {
             assert_close(*left, top[0]);
         }
+
         let quote = row_lefts(&quoted, long);
         assert_eq!(quote.len(), top.len(), "{quoted:?}");
+
         for left in &quote {
             assert_close(*left, top[0] + indent);
         }

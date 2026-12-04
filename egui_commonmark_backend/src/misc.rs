@@ -176,6 +176,7 @@ impl CommonMarkOptions<'_> {
         let available_width = ui.available_width();
 
         let max_width = max_image_width.max(available_width);
+
         if let Some(default_width) = self.default_width {
             if default_width as f32 > max_width {
                 default_width as f32
@@ -278,6 +279,7 @@ impl Style {
 
         if strong {
             text = text.strong();
+
             if let Some(family) = strong_family
                 && !self.code
             {
@@ -365,6 +367,7 @@ impl Link {
             let id = options.source_id.unwrap_or(Id::NULL);
             let sc = cache.search_cache_mut(&id);
             let ranges = sc.search_ranges();
+
             let (intervals, has_active_match) = if ranges.is_empty() {
                 (vec![], false)
             } else {
@@ -373,9 +376,11 @@ impl Link {
                 let active = iv.iter().any(|(_, is_active)| *is_active);
                 (iv, active)
             };
+
             let snapshot: Vec<Range<usize>> = sc.search_ranges().to_vec();
             (intervals, has_active_match, snapshot)
         };
+
         // Without the regex feature there is no search state; intervals is only
         // used inside regex-gated blocks so we only bind the two variables that
         // the non-search render path actually reads.
@@ -383,6 +388,7 @@ impl Link {
         let (has_active_match, search_ranges_snapshot): (bool, Vec<Range<usize>>) = (false, vec![]);
 
         let mut layout_job = LayoutJob::default();
+
         for t in text {
             t.append_to(
                 &mut layout_job,
@@ -391,6 +397,7 @@ impl Link {
                 egui::Align::LEFT,
             );
         }
+
         #[cfg(feature = "regex")]
         if !intervals.is_empty() {
             search::apply_search_highlights(
@@ -403,17 +410,21 @@ impl Link {
 
         let response = if cache.link_hooks().contains_key(&destination) {
             let ui_link = ui.link(layout_job);
+
             if ui_link.clicked() || ui_link.middle_clicked() {
                 cache.link_hooks_mut().insert(destination, true);
             }
+
             ui_link
         } else if options.enable_scroll_to_heading
             && let Some(stripped) = destination.strip_prefix("#")
         {
             let response = ui.link(layout_job);
+
             if response.clicked() {
                 scroll_to_heading.replace(stripped.to_string());
             }
+
             response
         } else {
             ui.hyperlink_to(layout_job, destination)
@@ -464,6 +475,7 @@ impl Image {
     // FIXME: string conversion
     pub fn new(uri: &str, options: &CommonMarkOptions) -> Self {
         let has_scheme = uri.contains("://") || uri.starts_with("data:");
+
         let uri = if options.use_explicit_uri_scheme || has_scheme {
             uri.to_string()
         } else {
@@ -521,6 +533,7 @@ impl Image {
                 .fit_to_original_size(1.0)
                 .max_width(options.max_width(ui)),
         );
+
         // Save the rect now; `on_hover_ui_at_pointer` consumes `response`.
         let rect = response.rect;
 
@@ -552,6 +565,7 @@ impl Image {
             let search_cache = &mut vc.search_cache;
 
             let ranges = search_cache.search_ranges();
+
             if !ranges.is_empty() && !alt_src_spans.is_empty() {
                 let has_active_match = search_cache.active_search_range().is_some_and(|a| {
                     alt_src_spans
@@ -575,11 +589,13 @@ impl Image {
                 if !match_ys.is_empty() && ui.is_rect_visible(rect) {
                     let make_opaque =
                         |c: egui::Color32| egui::Color32::from_rgb(c.r(), c.g(), c.b());
+
                     let (stroke_color, stroke_width): (egui::Color32, f32) = if has_active_match {
                         (make_opaque(options.search_active_match_bg(ui)), 2.0)
                     } else {
                         (make_opaque(options.search_match_bg(ui)), 1.5)
                     };
+
                     ui.painter().add(egui::epaint::RectShape::new(
                         rect,
                         egui::CornerRadius::default(),
@@ -657,6 +673,7 @@ impl CodeBlock {
                 search_cache.active_search_range(),
             )
         };
+
         #[cfg(not(feature = "regex"))]
         let intervals: Vec<(std::ops::Range<usize>, bool)> = vec![];
 
@@ -724,9 +741,11 @@ impl CodeBlock {
                             let local_end =
                                 r.end.saturating_sub(src_chunk.start).min(chunk_text_len)
                                     + local_chunk.start;
+
                             if local_start >= local_end {
                                 return None;
                             }
+
                             let rect = crate::elements::highlight_rect_for_byte_range(
                                 &galley,
                                 galley_pos,
@@ -738,6 +757,7 @@ impl CodeBlock {
                 })
                 .collect()
         };
+
         #[cfg(not(feature = "regex"))]
         let match_ys: Vec<(usize, f32)> = vec![];
 
@@ -806,6 +826,7 @@ impl CodeBlock {
 
         for line in LinesWithEndings::from(text) {
             let ranges = h.highlight_line(line, &cache.ps).unwrap();
+
             for v in ranges {
                 let front = v.0.foreground;
                 job.append(
@@ -818,6 +839,7 @@ impl CodeBlock {
                 );
             }
         }
+
         job
     }
 }
@@ -1054,6 +1076,7 @@ impl CommonMarkCache {
             .then(|| {
                 ui.ctx().input(|i| {
                     use egui::Key;
+
                     if i.key_pressed(Key::Home)
                         || (i.modifiers.command && i.key_pressed(Key::ArrowUp))
                     {
@@ -1103,6 +1126,7 @@ impl CommonMarkCache {
     pub fn apply_pending_scroll_delta(&mut self, id: &Id, ui: &Ui) {
         let vc = self.viewers.get_mut(id).unwrap();
         let delta = std::mem::replace(&mut vc.pending_scroll_delta, egui::Vec2::ZERO);
+
         if delta != egui::Vec2::ZERO {
             ui.scroll_with_delta(delta);
         }
@@ -1195,6 +1219,7 @@ impl CommonMarkCache {
         // needed: each label highlights only the portion of the match that falls
         // within it, with no renderer changes required.
         let mut run_text = String::new();
+
         // (combined_offset, src_span) for each Text/Code event in the run.
         let mut run_segs: Vec<(usize, Range<usize>)> = Vec::new();
 
@@ -1239,6 +1264,7 @@ impl CommonMarkCache {
                 {
                     decide_alert_matches(search_cache, &regex, &mut pending_buf);
                     in_bq_first_run = false;
+
                     if let Some(seen) = bq_stack.last_mut() {
                         *seen = true;
                     }
@@ -1248,9 +1274,11 @@ impl CommonMarkCache {
                 {
                     decide_alert_matches(search_cache, &regex, &mut pending_buf);
                     in_bq_first_run = false;
+
                     if let Some(seen) = bq_stack.last_mut() {
                         *seen = true;
                     }
+
                     // The break itself is not rendered content; skip event processing.
                     continue;
                 }
@@ -1274,6 +1302,7 @@ impl CommonMarkCache {
 
         flush_run(search_cache, &regex, &mut run_text, &mut run_segs);
         decide_alert_matches(search_cache, &regex, &mut pending_buf);
+
         if search_cache.search_ranges.is_empty() {
             search_cache.active_match = None;
             search_cache.sync_active_search_range();
@@ -1288,6 +1317,7 @@ impl CommonMarkCache {
         search_cache.active_match = Some(nearest);
         search_cache.sync_active_search_range();
         search_cache.scroll_to_active_search_match();
+
         // Suppress viewport-sync for ~30 frames so the animation toward the
         // new match is not immediately overridden by the centering drift
         // (viewport start lands before the active match when centred on screen).
@@ -1366,14 +1396,17 @@ impl CommonMarkCache {
 
         if user_scrolled {
             search_cache.search_scroll_protection = 0;
+
             // The user scrolled manually, so it's safe to re-anchor
             // active_match to the viewport again.
             search_cache.go_to_match_locked = false;
         }
+
         if search_cache.search_scroll_protection > 0 {
             search_cache.search_scroll_protection -= 1;
             return;
         }
+
         // go_to_match explicitly chose a match; don't override it until the
         // user scrolls. The 30-frame countdown above protects against drift
         // during the scroll animation, but it can expire while the viewport
@@ -1383,6 +1416,7 @@ impl CommonMarkCache {
         if search_cache.go_to_match_locked {
             return;
         }
+
         if search_cache.search_ranges.is_empty() || search_cache.search_match_virtual_ys.is_empty()
         {
             return;
@@ -1395,6 +1429,7 @@ impl CommonMarkCache {
             .iter()
             .position(|&y| y >= vt)
             .unwrap_or(len - 1);
+
         if search_cache.active_match != Some(nearest) {
             // Only move away from the active match if it has actually scrolled
             // out of the viewport. While it is still on screen the user is
@@ -1406,9 +1441,11 @@ impl CommonMarkCache {
                 .and_then(|i| search_cache.search_match_virtual_ys.get(i).copied());
             let in_viewport =
                 active_y.is_some_and(|y| y >= vt && y < vt + search_cache.last_viewport_height);
+
             if !in_viewport {
                 search_cache.active_match = Some(nearest);
                 search_cache.sync_active_search_range();
+
                 // Do NOT call scroll_to_active_search_match: the viewport is
                 // already where the user put it.
             }
@@ -1455,6 +1492,7 @@ impl CommonMarkCache {
             let idx = search_cache
                 .search_ranges
                 .partition_point(|r| r.start < current_offset);
+
             // `idx` is the number of matches whose start byte is strictly before
             // the viewport. The last such match (idx-1) is the one the user
             // has most recently scrolled past. At the document top idx == 0
@@ -1478,6 +1516,7 @@ impl CommonMarkCache {
                 if !in_viewport {
                     search_cache.active_match = Some(nearest);
                     search_cache.sync_active_search_range();
+
                     // Do NOT call `scroll_to_active_search_match` here: the
                     // viewport is already where the user put it.
                 }
@@ -1485,6 +1524,7 @@ impl CommonMarkCache {
         }
 
         search_cache.last_viewport_offset = current_offset;
+
         if search_cache.search_scroll_protection > 0 {
             search_cache.search_scroll_protection -= 1;
         }
@@ -1514,6 +1554,7 @@ fn flush_run(
             let src_end = run_segs[ei].1.start + (cend - run_segs[ei].0);
             search_cache.search_ranges.push(src_start..src_end);
         }
+
         run_text.clear();
         run_segs.clear();
     }
@@ -1551,13 +1592,16 @@ fn decide_alert_matches(
         let ident: String = pending_buf.iter().map(|(t, _)| t.as_str()).collect();
         let alert_title: Option<String> =
             try_get_alert(&search_cache.alerts, &ident).map(|a| a.identifier_rendered.clone());
+
         if let Some(rendered) = alert_title {
             let src_start = pending_buf.iter().map(|(_, r)| r.start).min().unwrap_or(0);
             let src_end = pending_buf.iter().map(|(_, r)| r.end).max().unwrap_or(0);
             let alert_src_range = src_start..src_end;
+
             for _ in regex.find_iter(&rendered) {
                 search_cache.search_ranges.push(alert_src_range.clone());
             }
+
             pending_buf.clear();
         } else {
             flush_pending(search_cache, regex, pending_buf);
@@ -1637,6 +1681,7 @@ fn build_search_regex(
     }
 
     let options = search_cache.search_options;
+
     let mut pattern = if options.contains(SearchOptions::REGEX) {
         search_cache.search_query.clone()
     } else {
@@ -1666,6 +1711,7 @@ pub fn viewer_cache<'a>(cache: &'a mut CommonMarkCache, id: &Id) -> &'a mut View
     if !cache.viewers.contains_key(id) {
         cache.viewers.insert(*id, ViewerCache::default());
     }
+
     cache.viewers.get_mut(id).unwrap()
 }
 

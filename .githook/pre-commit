@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Formats staged Rust files with rustfmt, inserts the blank lines unclump requires
+# (unclump --fix) and stages the result.
+# Enable once per clone: git config core.hooksPath .githook
+# The whole file is re-staged, so unstaged changes in a staged .rs file are committed
+# too.
+set -euo pipefail
+
+mapfile -d '' files < <(git diff --cached --name-only --diff-filter=ACMR -z -- '*.rs')
+(( ${#files[@]} )) || exit 0
+
+rustfmt --edition 2024 -- "${files[@]}"
+
+if ! command -v unclump > /dev/null; then
+    echo "unclump isn't installed: cargo install --locked unclump --version 0.1.0" >&2
+    exit 1
+fi
+
+unclump --fix -- "${files[@]}"
+git add -- "${files[@]}"

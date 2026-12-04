@@ -12,10 +12,12 @@ fn full_render_count_for(id: Id) -> usize {
 
 fn big_document() -> String {
     let mut text = String::new();
+
     for i in 1..=1024_usize {
         text +=
             &format!("\n## Section {i}\n\nThis is section {i}.\n\n```rs\nvec.push({i});\n```\n\n");
     }
+
     text
 }
 
@@ -38,6 +40,7 @@ fn clicking_next_on_visible_match_is_fast() {
     let source_id_str = "perf_test_next_click";
     let source_id = Id::unique(source_id_str);
     let doc = big_document();
+
     // Three matches, all near the very top of the document (sections
     // 1-3), so they're all visible in the initial (unscrolled) viewport.
     let ranges: Vec<std::ops::Range<usize>> = [1, 2, 3]
@@ -73,6 +76,7 @@ fn clicking_next_on_visible_match_is_fast() {
     // nearby matches. None of these require scrolling far, so each
     // should resolve within the fast viewport-only path.
     let mut worst: std::time::Duration = std::time::Duration::ZERO;
+
     for i in 0..12 {
         let active = &ranges[i % ranges.len()];
         let search_cache = cache.search_cache_mut(&source_id);
@@ -150,6 +154,7 @@ fn jumping_to_offscreen_match_does_not_force_full_render() {
 
     let before = full_render_count_for(viewer_id);
     let mut worst = std::time::Duration::ZERO;
+
     for _ in 0..10 {
         let frame_start = std::time::Instant::now();
         let output = ctx.run_ui(windowed_input(), |ui| {
@@ -166,6 +171,7 @@ fn jumping_to_offscreen_match_does_not_force_full_render() {
         output.drop_without_applying_deltas();
         worst = worst.max(frame_start.elapsed());
     }
+
     let delta = full_render_count_for(viewer_id) - before;
 
     assert_eq!(
@@ -184,15 +190,18 @@ fn steady_state_search_does_not_force_full_render_every_frame() {
     let source_id_str = "steady_state_search";
     let source_id = Id::unique(source_id_str);
     let doc = big_document();
+
     // A handful of matches, similar to a real search with few hits.
     let query = "push(123)";
     let mut ranges = Vec::new();
     let mut start = 0;
+
     while let Some(pos) = doc[start..].find(query) {
         let s = start + pos;
         ranges.push(s..s + query.len());
         start = s + query.len();
     }
+
     assert!(
         !ranges.is_empty(),
         "test setup: expected at least one match"
@@ -202,6 +211,7 @@ fn steady_state_search_does_not_force_full_render_every_frame() {
     let search_cache = cache.search_cache_mut(&source_id);
     search_cache.set_search_ranges(ranges.clone());
     search_cache.set_active_search_range(ranges.first().cloned());
+
     // Note: `scroll_to_active_search_match()` is deliberately NOT called here;
     // we're testing the steady state where matches exist but no scroll/jump
     // has been requested (e.g. the user has merely typed a query).
@@ -215,6 +225,7 @@ fn steady_state_search_does_not_force_full_render_every_frame() {
     let viewer_id = Id::unique("perf_test_doc");
     let before = full_render_count_for(viewer_id);
     const FRAMES: usize = 5;
+
     for _ in 0..FRAMES {
         let output = ctx.run_ui(windowed_input(), |ui| {
             ui.set_min_height(600.0);

@@ -22,9 +22,11 @@ fn render(viewer: impl Fn() -> CommonMarkViewer<'static>, markdown: &str) -> (Ve
             Shape::Vec(shapes) => shapes.iter().for_each(|s| collect(s, pieces)),
             Shape::Text(t) => {
                 let job = &t.galley.job;
+
                 for section in &job.sections {
                     let range = section.byte_range.start.0..section.byte_range.end.0;
                     let text = job.text[range].trim();
+
                     if !text.is_empty() {
                         pieces.push(Piece {
                             text: text.to_owned(),
@@ -46,6 +48,7 @@ fn render(viewer: impl Fn() -> CommonMarkViewer<'static>, markdown: &str) -> (Ve
     ctx.set_theme(egui::Theme::Light);
     let mut cache = CommonMarkCache::default();
     let mut pieces = Vec::new();
+
     // The first pass only measures tables
     for _ in 0..2 {
         let input = egui::RawInput {
@@ -65,6 +68,7 @@ fn render(viewer: impl Fn() -> CommonMarkViewer<'static>, markdown: &str) -> (Ve
             .for_each(|s| collect(&s.shape, &mut pieces));
         output.drop_without_applying_deltas();
     }
+
     (pieces, ctx.global_style().visuals.strong_text_color())
 }
 
@@ -122,10 +126,12 @@ const STRONG: [&str; 8] = [
 #[test]
 fn default_viewer_keeps_the_family_of_strong_text() {
     let (pieces, strong) = render(CommonMarkViewer::new, DOCUMENT);
+
     for text in STRONG {
         assert_eq!(family(&pieces, text), FontFamily::Proportional, "{text:?}");
         assert_eq!(piece(&pieces, text).color, strong, "{text:?}");
     }
+
     assert_eq!(family(&pieces, "strong code"), FontFamily::Monospace);
     assert_eq!(family(&pieces, "Head"), FontFamily::Proportional);
     assert_ne!(piece(&pieces, "Head").color, strong);
@@ -137,13 +143,16 @@ fn strong_text_uses_the_strong_family() {
         || CommonMarkViewer::new().strong_font_family(bold()),
         DOCUMENT,
     );
+
     for text in STRONG {
         assert_eq!(family(&pieces, text), bold(), "{text:?}");
         assert_eq!(piece(&pieces, text).color, strong, "{text:?}");
     }
+
     for text in ["Heading five", "Heading six", "Plain", "body", "Head"] {
         assert_eq!(family(&pieces, text), FontFamily::Proportional, "{text:?}");
     }
+
     assert_eq!(family(&pieces, "Strong head"), bold());
     assert_eq!(family(&pieces, "strong code"), FontFamily::Monospace);
     assert_eq!(piece(&pieces, "strong code").color, strong);
@@ -155,10 +164,12 @@ const TABLE: &str = "| Head | **Strong** after |\n|---|---|\n| body | **in body*
 #[test]
 fn strong_table_header_without_a_family() {
     let (pieces, strong) = render(|| CommonMarkViewer::new().table_header_strong(true), TABLE);
+
     for text in ["Head", "Strong", "after", "in body"] {
         assert_eq!(piece(&pieces, text).color, strong, "{text:?}");
         assert_eq!(family(&pieces, text), FontFamily::Proportional, "{text:?}");
     }
+
     assert_ne!(piece(&pieces, "body").color, strong);
 }
 
@@ -172,11 +183,13 @@ fn strong_table_header_uses_the_strong_family() {
         },
         TABLE,
     );
+
     // Text after strong text in a header cell stays strong.
     for text in ["Head", "Strong", "after", "in body"] {
         assert_eq!(piece(&pieces, text).color, strong, "{text:?}");
         assert_eq!(family(&pieces, text), bold(), "{text:?}");
     }
+
     assert_ne!(piece(&pieces, "body").color, strong);
     assert_eq!(family(&pieces, "body"), FontFamily::Proportional);
 }

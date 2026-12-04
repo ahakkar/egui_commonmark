@@ -185,10 +185,12 @@ impl SearchCache {
     /// bound an otherwise-unlikely non-convergent blind-scroll loop.
     pub fn retry_scroll_to_active_match(&mut self) -> bool {
         const MAX_RETRIES: u8 = 8;
+
         if self.pending_scroll_to_active_match_retries >= MAX_RETRIES {
             self.pending_scroll_to_active_match = false;
             return false;
         }
+
         self.pending_scroll_to_active_match_retries += 1;
         self.pending_scroll_to_active_match = true;
         true
@@ -208,7 +210,9 @@ impl SearchCache {
         if self.search_ranges.is_empty() {
             return;
         }
+
         let len = self.search_ranges.len().cast_signed();
+
         let next = match self.active_match {
             Some(i) => (i.cast_signed() + delta).rem_euclid(len),
             // First navigation after a fresh search: start at the first
@@ -216,10 +220,12 @@ impl SearchCache {
             None if delta >= 0 => 0,
             None => len.saturating_sub(1),
         };
+
         self.active_match = Some(next.cast_unsigned());
         self.sync_active_search_range();
         self.scroll_to_active_search_match();
         self.search_scroll_protection = 30;
+
         // Hold the lock until the user scrolls, so that sync_active_match
         // cannot revert to the first match on the same visual row once the
         // 30-frame countdown expires.
@@ -302,17 +308,20 @@ impl SearchCache {
     ) {
         let n = self.search_ranges.len();
         self.search_match_virtual_ys.clear();
+
         // Use NEG_INFINITY as the sentinel for "not rendered in this slice".
         // A real match Y is always >= 0 (content-relative from the document
         // top), so NEG_INFINITY is unambiguously "not in viewport" for any
         // viewport top >= 0, avoiding the false-positive that 0.0 caused at
         // the document top.
         self.search_match_virtual_ys.resize(n, f32::NEG_INFINITY);
+
         for (idx, y) in match_ys {
             if idx < n {
                 self.search_match_virtual_ys[idx] = y;
             }
         }
+
         self.last_viewport_top_y = viewport_top_y;
         self.last_viewport_height = viewport_height;
     }
@@ -379,9 +388,11 @@ pub fn delayed_events<'e>(
 ) -> Vec<(pulldown_cmark::Event<'e>, Range<usize>)> {
     let mut curr_event = events.next();
     let mut total_events = Vec::new();
+
     loop {
         if let Some(event) = curr_event.take() {
             total_events.push(event.1.clone());
+
             if let (_, (pulldown_cmark::Event::End(tag), _range)) = event
                 && end_at(tag)
             {
@@ -402,17 +413,21 @@ pub fn delayed_events_block_quote<'e>(
 ) -> Vec<(pulldown_cmark::Event<'e>, Range<usize>)> {
     let mut depth = 1usize;
     let mut total_events = Vec::new();
+
     for (_, event) in events {
         match &event.0 {
             pulldown_cmark::Event::Start(pulldown_cmark::Tag::BlockQuote(_)) => depth += 1,
             pulldown_cmark::Event::End(pulldown_cmark::TagEnd::BlockQuote(_)) => depth -= 1,
             _ => {}
         }
+
         total_events.push(event);
+
         if depth == 0 {
             break;
         }
     }
+
     total_events
 }
 
@@ -421,9 +436,11 @@ pub fn delayed_events_list_item<'e>(
 ) -> Vec<(pulldown_cmark::Event<'e>, Range<usize>)> {
     let mut curr_event = events.next();
     let mut total_events = Vec::new();
+
     loop {
         if let Some(event) = curr_event.take() {
             total_events.push(event.1.clone());
+
             if let (_, (pulldown_cmark::Event::End(pulldown_cmark::TagEnd::Item), _range)) = event {
                 return total_events;
             }
@@ -482,6 +499,7 @@ pub fn parse_table<'e>(events: &mut impl Iterator<Item = EventIteratorItem<'e>>)
     let header = parse_row(&mut all_events);
 
     let mut rows = Vec::new();
+
     while all_events.peek().is_some() {
         let row = parse_row(&mut all_events);
         rows.push(row);

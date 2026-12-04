@@ -104,6 +104,7 @@ impl List {
         }
 
         let len = self.items.len();
+
         if let Some(item) = self.items.last_mut() {
             let spaces = " ".repeat((len - 1) * options.indentation_spaces);
             stream.extend(quote!( ui.label(#spaces); ));
@@ -218,6 +219,7 @@ impl CommonMarkViewerInternal {
         let mut stream = TokenStream::new();
 
         let mut event_stream = TokenStream::new();
+
         while let Some((i, (e, _))) = events.next() {
             if events.peek().is_none() {
                 self.line.should_end_newline_forced = false;
@@ -253,6 +255,7 @@ impl CommonMarkViewerInternal {
         };
 
         let crate_import = crate::resolve_backend_crate_import();
+
         // Place all code within a block to prevent it from leaking into unrelated code
         //
         // we manually rename #ui to ui to prevent borrowing issues if #ui is not named ui and
@@ -288,6 +291,7 @@ impl CommonMarkViewerInternal {
         options: &CommonMarkOptions,
     ) -> TokenStream {
         let mut stream = TokenStream::new();
+
         if self.def_list.is_def_list_def {
             self.def_list.is_def_list_def = false;
 
@@ -304,15 +308,18 @@ impl CommonMarkViewerInternal {
             // Process a single event separately so that we do not insert spaces where we do not
             // want them
             self.line.should_start_newline = false;
+
             if let Some((_, (e, _))) = events_iter.next() {
                 inner.extend(self.process_event(&mut events_iter, e, cache, options));
             }
 
             self.line.should_start_newline = true;
             self.line.should_end_newline = false;
+
             while let Some((_, (e, _))) = events_iter.next() {
                 inner.extend(self.process_event(&mut events_iter, e, cache, options));
             }
+
             self.line.should_end_newline = true;
 
             let spaces = " ".repeat(options.indentation_spaces);
@@ -348,6 +355,7 @@ impl CommonMarkViewerInternal {
         options: &CommonMarkOptions,
     ) -> TokenStream {
         let mut stream = TokenStream::new();
+
         if self.is_list_item {
             self.is_list_item = false;
 
@@ -377,6 +385,7 @@ impl CommonMarkViewerInternal {
         options: &CommonMarkOptions,
     ) -> TokenStream {
         let mut stream = TokenStream::new();
+
         if self.is_blockquote {
             // Cleared first, as a quote nested in this one sets it again
             self.is_blockquote = false;
@@ -385,6 +394,7 @@ impl CommonMarkViewerInternal {
 
             // See non proc macro version for reaseon
             self.line.should_not_start_newline_forced = false;
+
             if let Some(alert) = parse_alerts(&options.alerts, &mut collected_events) {
                 let Alert {
                     accent_color,
@@ -422,6 +432,7 @@ impl CommonMarkViewerInternal {
 
             stream.extend(self.line.try_insert_end());
         }
+
         stream
     }
 
@@ -437,9 +448,11 @@ impl CommonMarkViewerInternal {
         // taken for the last block of the document.
         let mut events_iter = events.into_iter().enumerate().peekable();
         let mut inner = TokenStream::new();
+
         while let Some((_, (e, _))) = events_iter.next() {
             inner.extend(self.process_event(&mut events_iter, e, cache, options));
         }
+
         inner
     }
 
@@ -450,14 +463,17 @@ impl CommonMarkViewerInternal {
         options: &CommonMarkOptions,
     ) -> TokenStream {
         let mut stream = TokenStream::new();
+
         if self.is_table {
             stream.extend(self.line.try_insert_start());
 
             let Table { header, rows } = parse_table(events);
 
             let mut header_stream = TokenStream::new();
+
             for col in header {
                 let mut inner = TokenStream::new();
+
                 for (e, _) in col {
                     self.line.should_start_newline = false;
                     self.line.should_end_newline = false;
@@ -470,10 +486,13 @@ impl CommonMarkViewerInternal {
             }
 
             let mut content_stream = TokenStream::new();
+
             for row in rows {
                 let mut row_stream = TokenStream::new();
+
                 for col in row {
                     let mut inner = TokenStream::new();
+
                     for (e, _) in col {
                         self.line.should_start_newline = false;
                         self.line.should_end_newline = false;
@@ -780,6 +799,7 @@ impl CommonMarkViewerInternal {
             pulldown_cmark::TagEnd::Link => {
                 if let Some(link) = self.link.take() {
                     let StyledLink { destination, text } = link;
+
                     // When a link wraps an image (`[![alt](img)](url)`), text is empty.
                     // Emitting Link::end with empty text resets the layout cursor to x=0,
                     // superimposing subsequent elements on the image just drawn.
@@ -787,12 +807,14 @@ impl CommonMarkViewerInternal {
                         TokenStream::new()
                     } else {
                         let mut text_stream = TokenStream::new();
+
                         for text_style in text {
                             text_stream.extend(
                                 self.richtext_tokenstream(&text_style.style, &text_style.text),
                             );
                             text_stream.extend(quote!(,));
                         }
+
                         quote!(
                         egui_commonmark_backend::Link {
                             destination: #destination.to_owned(),
@@ -806,6 +828,7 @@ impl CommonMarkViewerInternal {
             }
             pulldown_cmark::TagEnd::Image => {
                 let mut stream = TokenStream::new();
+
                 if let Some(image) = self.image.take() {
                     // FIXME: Try to reduce code duplication here
                     let StyledImage { uri, alt_text } = image;
@@ -820,6 +843,7 @@ impl CommonMarkViewerInternal {
 
                     if !alt_text.is_empty() && options.show_alt_text_on_hover {
                         let mut alt_text_stream = TokenStream::new();
+
                         for alt in alt_text {
                             let text = self.richtext_tokenstream(&alt.style, &alt.text);
                             alt_text_stream.extend(quote!(ui.label(#text);));
@@ -831,6 +855,7 @@ impl CommonMarkViewerInternal {
                         });));
                     }
                 }
+
                 stream
             }
             pulldown_cmark::TagEnd::HtmlBlock | pulldown_cmark::TagEnd::MetadataBlock(_) => {
@@ -847,6 +872,7 @@ impl CommonMarkViewerInternal {
 
     fn end_code_block(&mut self, cache: &Expr) -> TokenStream {
         let mut stream = TokenStream::new();
+
         if let Some(block) = self.code_block.take() {
             let content = block.content;
 
@@ -872,6 +898,7 @@ impl CommonMarkViewerInternal {
         // Try to write a compact stream
 
         let mut stream = TokenStream::new();
+
         if let Some(level) = s.heading {
             stream.extend(quote!(egui::RichText::new(#text)));
 

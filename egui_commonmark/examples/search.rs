@@ -85,6 +85,7 @@ impl eframe::App for App {
                     egui::TextEdit::singleline(self.cache.search_query_mut(&id))
                         .text_color(text_color),
                 );
+
                 if let Some(error) = &self.cache.search_regex_error(&id) {
                     response.clone().on_hover_text(error);
                 }
@@ -97,6 +98,7 @@ impl eframe::App for App {
                 }
 
                 let enter_pressed = ui.input(|i| i.key_pressed(egui::Key::Enter));
+
                 if cmd_f {
                     // Toggle: release if focused, grab if not.
                     if response.has_focus() {
@@ -122,6 +124,7 @@ impl eframe::App for App {
                 {
                     self.cache.go_to_match(&id, -1);
                 }
+
                 if ui.button("Next").clicked()
                     || (enter_pressed && !ui.input(|i| i.modifiers.shift))
                 {
@@ -289,6 +292,7 @@ Syntax highlighting inside code blocks with [`syntect`](https://crates.io/crates
                     cc.egui_ctx.set_theme(egui::Theme::Dark);
                 }
             }
+
             Ok(Box::new(App {
                 cache: CommonMarkCache::default(),
                 content,

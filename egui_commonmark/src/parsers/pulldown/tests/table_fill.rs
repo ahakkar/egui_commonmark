@@ -33,6 +33,7 @@ fn row_fills(
     let mut cache = CommonMarkCache::default();
     let mut texts = Vec::new();
     let mut fills = Vec::new();
+
     // The first pass only measures the table
     for _ in 0..2 {
         let input = egui::RawInput {
@@ -87,6 +88,7 @@ fn header_fill_follows_the_theme_and_moves_the_stripes_down() {
             .table_header_fill_light(LIGHT)
             .table_header_fill_dark(DARK)
     };
+
     for (theme, header) in [(Theme::Light, LIGHT), (Theme::Dark, DARK)] {
         let (fills, stripe) = row_fills(theme, viewer);
         assert_eq!(
@@ -163,6 +165,7 @@ fn render(markdown: &str, theme: Theme, width: f32, passes: usize) -> Rendered {
         header_fills: Vec::new(),
         texts: Vec::new(),
     };
+
     for _ in 0..passes {
         let input = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(
@@ -186,6 +189,7 @@ fn render(markdown: &str, theme: Theme, width: f32, passes: usize) -> Rendered {
             .for_each(|s| collect(&s.shape, &mut out));
         output.drop_without_applying_deltas();
     }
+
     out
 }
 

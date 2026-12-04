@@ -61,6 +61,7 @@ pub fn search_intervals(
         .filter_map(|r| {
             let start = r.start.saturating_sub(src_span.start).min(text_len);
             let end = r.end.saturating_sub(src_span.start).min(text_len);
+
             if start < end {
                 let is_active = active.is_some_and(|a| a.start == r.start && a.end == r.end);
                 Some((start..end, is_active))
@@ -98,29 +99,35 @@ pub fn apply_search_highlights(
         let sec_range = section.byte_range.as_usize();
         let sec_start = sec_range.start.min(text_len);
         let sec_end = sec_range.end.min(text_len);
+
         if sec_start >= sec_end {
             continue;
         }
 
         let mut points = vec![sec_start, sec_end];
+
         for (range, _) in intervals {
             if range.start > sec_start && range.start < sec_end {
                 points.push(range.start);
             }
+
             if range.end > sec_start && range.end < sec_end {
                 points.push(range.end);
             }
         }
+
         points.sort_unstable();
         points.dedup();
 
         for pair in points.windows(2) {
             let (start, end) = (pair[0], pair[1]);
+
             if start >= end {
                 continue;
             }
 
             let mut format = section.format.clone();
+
             if let Some((_, is_active)) = intervals
                 .iter()
                 .find(|(range, _)| range.start <= start && range.end >= end)
@@ -186,6 +193,7 @@ mod tests {
     #[test]
     fn fully_contained_range_is_translated_to_local_offsets() {
         let ranges = vec![12..15];
+
         // src_span 10..20 -> local text "0123456789"
         let intervals = search_intervals(&ranges, None, &(10..20), 10);
         assert_eq!(intervals, vec![(2..5, false)]);

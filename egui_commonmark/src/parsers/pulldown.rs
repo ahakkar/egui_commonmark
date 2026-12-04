@@ -66,6 +66,7 @@ impl Newline {
     /// Starts a block on a row of its own, a gap below the previous block.
     pub fn start_block(&mut self, ui: &mut Ui) {
         self.end_line(ui);
+
         if self.wants_gap {
             newline(ui);
             self.wants_gap = false;
@@ -82,10 +83,12 @@ impl Newline {
             ui.spacing_mut().item_spacing.y = gap;
             ui.end_row();
             ui.spacing_mut().item_spacing.y = item_spacing;
+
             // `end_row` leaves the new row with no height
             ui.set_row_height(ui.text_style_height(&TextStyle::Body));
             self.row_has_content = false;
         }
+
         self.start_block(ui);
     }
 
@@ -94,6 +97,7 @@ impl Newline {
         if self.should_end_newline && self.should_end_newline_forced {
             self.end_line(ui);
         }
+
         self.wants_gap = true;
     }
 
@@ -109,6 +113,7 @@ impl Newline {
             // tight list item.
             self.start_block(ui);
         }
+
         self.row_has_content = true;
     }
 
@@ -201,12 +206,15 @@ fn parser_options_extras(
     is_scroll_to_heading_enabled: bool,
 ) -> pulldown_cmark::Options {
     let mut result = parser_options();
+
     if is_math_enabled {
         result |= pulldown_cmark::Options::ENABLE_MATH;
     }
+
     if is_scroll_to_heading_enabled {
         result |= pulldown_cmark::Options::ENABLE_HEADING_ATTRIBUTES;
     }
+
     result
 }
 
@@ -267,6 +275,7 @@ impl CommonMarkViewerInternal {
                 let vc = viewer_cache(cache, &id);
                 let needs_rebuild =
                     vc.split_points.is_empty() || (vc.available_size.x - max_width).abs() > 0.5;
+
                 if needs_rebuild {
                     vc.split_points.clear();
                     vc.heading_y_positions.clear();
@@ -307,6 +316,7 @@ impl CommonMarkViewerInternal {
 
             {
                 let vc = viewer_cache(cache, &options.source_id.unwrap_or(Id::NULL));
+
                 // deferral to make it consistent no matter whether the target is before or after the link
                 *vc.scroll_to_id_target_mut() = self.deferred_scroll_to_heading.take();
             }
@@ -338,6 +348,7 @@ impl CommonMarkViewerInternal {
                         viewport_top_y,
                         viewport_height,
                     );
+
                     // For show_with_id: keep the ViewerCache's viewport position in sync
                     // so that `viewport_start_byte_offset` returns the current scroll location.
                     vc.search_cache.last_viewport_top_y = viewport_top_y;
@@ -375,6 +386,7 @@ impl CommonMarkViewerInternal {
         // Cursor at the visual top of the current block, captured at
         // `Start(Block)` so that `vstart` reflects the block top, not its bottom.
         let mut block_start_position: Option<Pos2> = None;
+
         // Source byte offset paired with block_start_position, so split
         // points can also record each block's source span (used to
         // locate search matches without a fresh full render).
@@ -392,6 +404,7 @@ impl CommonMarkViewerInternal {
                             | pulldown_cmark::Tag::CodeBlock(_)
                     )
                 );
+
             if is_safe_block_start {
                 block_start_position = Some(start_position);
                 block_start_src = Some(src_span.start);
@@ -456,6 +469,7 @@ impl CommonMarkViewerInternal {
                 self.line.is_document_start = false;
             }
         }
+
         content_origin_y
     }
 
@@ -502,10 +516,12 @@ impl CommonMarkViewerInternal {
                 vc.heading_y_positions.clear(); // not used in this path
                 let rebuild = vc.split_points.is_empty()
                     || (vc.available_size.x - available_size.x).abs() > 0.5;
+
                 if rebuild {
                     vc.split_points.clear();
                     vc.available_size.x = available_size.x;
                 }
+
                 rebuild
             };
 
@@ -541,6 +557,7 @@ impl CommonMarkViewerInternal {
         // If the viewer cache is invalidated, force a full render.
         // Extract page_size in a short scope so `cache` is free for the else closure.
         let page_size = viewer_cache(cache, &source_id).page_size;
+
         let Some(page_size) = page_size else {
             Self::create_scroll_area(scroll_id, scroll_options).show(ui, |ui| {
                 apply_pending_scroll_delta(viewer_cache(cache, &source_id), ui);
@@ -589,6 +606,7 @@ impl CommonMarkViewerInternal {
                 }
             })
         };
+
         let pending_delta = {
             let vc = viewer_cache(cache, &source_id);
             std::mem::replace(&mut vc.pending_scroll_delta, egui::Vec2::ZERO)
@@ -619,6 +637,7 @@ impl CommonMarkViewerInternal {
                 .active_match()
                 .and_then(|i| search_cache.search_match_virtual_ys().get(i).copied())
                 .filter(|&y| y > 0.0);
+
             if precise_y.is_some() {
                 precise_y
             } else {
@@ -664,6 +683,7 @@ impl CommonMarkViewerInternal {
                 // inside it.
                 let viewport_height = viewport.max.y - viewport.min.y;
                 let render_below = viewport.max.y + viewport_height;
+
                 let (skip_height, skip_count, take_count) = {
                     let vc = viewer_cache(cache, &source_id);
                     #[cfg(feature = "regex")]
@@ -672,6 +692,7 @@ impl CommonMarkViewerInternal {
                         search_cache.last_viewport_top_y = viewport.min.y;
                         search_cache.last_viewport_height = viewport_height;
                     }
+
                     let preceding_split = vc
                         .split_points
                         .iter()
@@ -684,11 +705,13 @@ impl CommonMarkViewerInternal {
                         .find(|sp| sp.vstart.y > render_below)
                         .map_or(num_rows, |sp| sp.event_index);
                     let skip_height = first_vend.y.max(0.0);
+
                     // When a preceding split was found, its End(Block) is already
                     // accounted for in skip_height — re-processing it would add a
                     // duplicate newline. Start from the next event instead.
                     let (skip_count, take_count) = if let Some(sp) = preceding_split {
                         self.line.resume_after_block();
+
                         // last_event_index should always be >= event_index because
                         // split-points are ordered, but guard against stale
                         // cache or tiny documents producing an underflow.
@@ -697,6 +720,7 @@ impl CommonMarkViewerInternal {
                     } else {
                         (0, last_event_index)
                     };
+
                     (skip_height, skip_count, take_count)
                 }; // viewer_cache borrow released here
 
@@ -762,6 +786,7 @@ impl CommonMarkViewerInternal {
                             if events.peek().is_none() {
                                 self.line.should_end_newline_forced = false;
                             }
+
                             self.process_event(
                                 ui,
                                 &mut events,
@@ -771,6 +796,7 @@ impl CommonMarkViewerInternal {
                                 options,
                                 max_width,
                             );
+
                             if i == 0 {
                                 self.line.is_document_start = false;
                             }
@@ -820,6 +846,7 @@ impl CommonMarkViewerInternal {
         #[cfg(feature = "regex")]
         if self.want_scroll_to_active_match {
             let vc = viewer_cache(cache, &source_id);
+
             if vc.search_cache.retry_scroll_to_active_match() && vc.split_points.is_empty() {
                 vc.page_size = None;
             }
@@ -834,6 +861,7 @@ impl CommonMarkViewerInternal {
             let vc = viewer_cache(cache, &source_id);
             let width_changed = (available_size.x - vc.available_size.x).abs() > 0.5;
             vc.available_size = available_size; // always keep Y bookkeeping current
+
             if width_changed {
                 vc.page_size = None;
                 vc.split_points.clear();
@@ -921,8 +949,10 @@ impl CommonMarkViewerInternal {
             self.line.content(ui);
             ui.label(" ".repeat(options.indentation_spaces));
             let should_end_newline = std::mem::replace(&mut self.line.should_end_newline, false);
+
             // The content starts at the start of a row of its own `Ui`
             self.line.row_has_content = false;
+
             // Required to ensure that the content is aligned with the indentation
             wrapped_from_row_top(ui, |ui| {
                 while let Some((_, (e, src_span))) = events_iter.next() {
@@ -955,6 +985,7 @@ impl CommonMarkViewerInternal {
             self.is_list_item = false;
 
             let item_events = delayed_events_list_item(events);
+
             // pulldown-cmark wraps the text of a list item in a paragraph only in a
             // loose list
             if matches!(
@@ -966,10 +997,12 @@ impl CommonMarkViewerInternal {
             ) {
                 self.list.set_loose();
             }
+
             let mut events_iter = item_events.into_iter().enumerate().peekable();
 
             // The content starts at the start of a row of its own `Ui`
             self.line.row_has_content = false;
+
             // Required to ensure that the content of the list item is aligned with
             // the * or - when wrapping
             wrapped_from_row_top(ui, |ui| {
@@ -985,6 +1018,7 @@ impl CommonMarkViewerInternal {
                     );
                 }
             });
+
             // The item's `Ui` is now in the row. Whether its content asked for a gap
             // carries over to what follows the item.
             self.line.added_widget();
@@ -1004,10 +1038,13 @@ impl CommonMarkViewerInternal {
             self.is_blockquote = false;
             let mut collected_events = delayed_events_block_quote(events);
             self.line.start_block(ui);
+
             // A heading in the quote is not at the start of the document
             self.line.is_document_start = false;
+
             // The content starts at the start of a row of the quote's own `Ui`
             self.line.row_has_content = false;
+
             // A block in the quote ends its row when the next block starts, as in a
             // list: if the last block ended its row, the quote's frame would be a row
             // taller. The row ends after the frame instead.
@@ -1050,6 +1087,7 @@ impl CommonMarkViewerInternal {
                             && search_cache.active_search_range().is_some_and(|a| {
                                 a.start < ident_src.end && a.end > ident_src.start
                             });
+
                         let global_idx = if has_match {
                             ranges
                                 .iter()
@@ -1059,6 +1097,7 @@ impl CommonMarkViewerInternal {
                         } else {
                             None
                         };
+
                         (has_match, is_active, global_idx)
                     }; // all immutable borrows of cache released here
 
@@ -1081,12 +1120,14 @@ impl CommonMarkViewerInternal {
                                 options.search_match_bg(ui),
                                 options.search_active_match_bg(ui),
                             );
+
                             if let Some(idx) = title_global_idx
                                 && let Some(Some(rect)) = all_rects.first()
                             {
                                 self.search_match_ys_scratch
                                     .push((idx, rect.min.y - self.content_origin_y));
                             }
+
                             if self.want_scroll_to_active_match
                                 && let Some(rect) = active_rect
                             {
@@ -1112,6 +1153,7 @@ impl CommonMarkViewerInternal {
             }
 
             self.line.should_end_newline = should_end_newline;
+
             if events.peek().is_none() {
                 self.line.should_end_newline_forced = false;
             }
@@ -1134,6 +1176,7 @@ impl CommonMarkViewerInternal {
         // The quote's end tag is the last event, so a block in the quote is never
         // taken for the last block of the document.
         let mut events_iter = events.into_iter().enumerate().peekable();
+
         while let Some((_, (e, src_span))) = events_iter.next() {
             self.process_event(ui, &mut events_iter, e, src_span, cache, options, max_width);
         }
@@ -1169,6 +1212,7 @@ impl CommonMarkViewerInternal {
 
             let header_fill = options.table_header_fill(ui);
             let striped = options.table_striped;
+
             // Where the header row ends, if the table has a header fill
             let mut header_bottom = None;
             let mut header_slot = None;
@@ -1209,6 +1253,7 @@ impl CommonMarkViewerInternal {
                                     self.is_strong_table_head = true;
                                     self.text_style.strong = true;
                                 }
+
                                 for col in header {
                                     ui.horizontal(|ui| {
                                         for (e, src_span) in col {
@@ -1216,6 +1261,7 @@ impl CommonMarkViewerInternal {
                                         }
                                     });
                                 }
+
                                 if self.is_strong_table_head {
                                     self.is_strong_table_head = false;
                                     self.text_style.strong = false;
@@ -1273,6 +1319,7 @@ impl CommonMarkViewerInternal {
                     .iter()
                     .find(|(gi, _)| *gi == active_idx)
                     .map(|(_, y)| *y);
+
                 if let Some(vy) = match_virtual_y {
                     let screen_y = self.content_origin_y + vy;
                     let line_height = ui.text_style_height(&TextStyle::Body);
@@ -1285,6 +1332,7 @@ impl CommonMarkViewerInternal {
             }
 
             self.is_table = false;
+
             if events.peek().is_none() {
                 self.line.should_end_newline_forced = false;
             }
@@ -1440,6 +1488,7 @@ impl CommonMarkViewerInternal {
         let vc = viewer_cache(cache, &options.source_id.unwrap_or(Id::NULL));
         let search_cache = &mut vc.search_cache;
         let ranges = search_cache.search_ranges();
+
         if ranges.is_empty() {
             ui.label(rich_text);
             return;
@@ -1496,6 +1545,7 @@ impl CommonMarkViewerInternal {
         options: &CommonMarkOptions,
     ) {
         let vc = viewer_cache(cache, &options.source_id.unwrap_or(Id::NULL));
+
         match tag {
             pulldown_cmark::Tag::Paragraph => {
                 self.line.start_block(ui);
@@ -1513,6 +1563,7 @@ impl CommonMarkViewerInternal {
                 if self.line.is_document_start {
                     newline(ui);
                 }
+
                 self.line.start_block(ui);
                 self.text_style.heading = Some(match level {
                     HeadingLevel::H1 => 0,
@@ -1546,6 +1597,7 @@ impl CommonMarkViewerInternal {
                         });
                     }
                 }
+
                 self.line.start_block(ui);
             }
 
@@ -1563,11 +1615,13 @@ impl CommonMarkViewerInternal {
                 } else {
                     self.list.start_level_without_number();
                 }
+
                 self.line.should_end_newline = false;
             }
 
             pulldown_cmark::Tag::Item => {
                 self.is_list_item = true;
+
                 // Items of a loose list are a gap apart, also after a nested list.
                 // Items of a tight list are a fraction of a row apart, as on GitHub.
                 if self.list.is_loose() {
@@ -1579,6 +1633,7 @@ impl CommonMarkViewerInternal {
                 } else {
                     self.line.start_block(ui);
                 }
+
                 self.list.start_item(ui, options);
                 self.line.added_widget();
             }
@@ -1590,6 +1645,7 @@ impl CommonMarkViewerInternal {
                     .saved_should_end_newline
                     .push(self.line.should_end_newline);
                 self.line.should_end_newline = false;
+
                 // The marker is not counted as content, so that the paragraph that
                 // follows starts on the marker's row.
                 footnote(ui, &note);
@@ -1662,6 +1718,7 @@ impl CommonMarkViewerInternal {
                     self.line.should_end_newline =
                         self.line.saved_should_end_newline.pop().unwrap_or(true);
                     self.line.end_block(ui);
+
                     // Reset all the state and make it ready for the next list that occurs
                     self.list = List::default();
                 }
@@ -1690,6 +1747,7 @@ impl CommonMarkViewerInternal {
             }
             pulldown_cmark::TagEnd::Link => {
                 self.line.content(ui);
+
                 if let Some(link) = self.link.take() {
                     let (scrolled, match_ys) = link.end(
                         ui,
@@ -1699,14 +1757,17 @@ impl CommonMarkViewerInternal {
                         self.want_scroll_to_active_match,
                         self.content_origin_y,
                     );
+
                     if scrolled {
                         self.want_scroll_to_active_match = false;
                     }
+
                     self.search_match_ys_scratch.extend(match_ys);
                 }
             }
             pulldown_cmark::TagEnd::Image => {
                 self.line.content(ui);
+
                 if let Some(image) = self.image.take() {
                     let (height, scrolled, match_ys) = image.end(
                         ui,
@@ -1715,12 +1776,15 @@ impl CommonMarkViewerInternal {
                         self.want_scroll_to_active_match,
                         self.content_origin_y,
                     );
+
                     if height < 1.0 {
                         self.any_image_loading = true;
                     }
+
                     if scrolled {
                         self.want_scroll_to_active_match = false;
                     }
+
                     self.search_match_ys_scratch.extend(match_ys);
                 }
             }
@@ -1768,6 +1832,7 @@ impl CommonMarkViewerInternal {
                     if scrolled {
                         self.want_scroll_to_active_match = false;
                     }
+
                     self.search_match_ys_scratch.extend(match_ys);
                 }
             }
@@ -1833,12 +1898,14 @@ fn table_row_fill(
     if row == 0 {
         return None;
     }
+
     let striped_parity = usize::from(header_fill.is_none());
     (striped && row % 2 == striped_parity).then(|| style.visuals.grid_stripe_fill())
 }
 
 fn apply_pending_scroll_delta(vc: &mut ViewerCache, ui: &Ui) {
     let delta = std::mem::replace(&mut vc.pending_scroll_delta, egui::Vec2::ZERO);
+
     if delta != egui::Vec2::ZERO {
         ui.scroll_with_delta(delta);
     }

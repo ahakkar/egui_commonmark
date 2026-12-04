@@ -30,5 +30,14 @@ jobs:
     - name: Cargo fmt
       run: cargo fmt --check -q
 
+    # unclump has no prebuilt binaries, so this compiles it, tree-sitter's C code
+    # included.
+    - name: Install unclump
+      run: cargo install --locked unclump --version 0.1.0
+
+    # Only reports missing blank lines. It doesn't change the files.
+    - name: Blank line check
+      run: git ls-files -z '*.rs' | xargs -0 --no-run-if-empty unclump
+
     - name: Test
       run: cargo test --features macros

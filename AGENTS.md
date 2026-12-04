@@ -18,3 +18,5 @@ but most need only a sentence or two.
   stages the result. Enable it once per clone with
   `git config core.hooksPath .githook`.
 - CI runs `unclump` on every tracked `.rs` file and fails on missing blank lines.
+- `.git-blame-ignore-revs` lists commits that only insert blank lines or reformat.
+  Add such a commit's full hash to it after the commit is on `master`.

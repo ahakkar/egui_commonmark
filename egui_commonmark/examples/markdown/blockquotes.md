@@ -10,6 +10,20 @@
 > }
 > ```
 
+> Tables, lists, definition lists and other block quotes work in a block quote
+>
+> | Block | Works |
+> |-------|-------|
+> | Table | Yes   |
+>
+> - A list item with enough text in it to wrap onto a second row when the window
+>   is narrow
+>
+> Term
+> : Definition
+>
+> > A nested block quote
+
 ## Alerts
 
 Alerts build upon block quotes.

@@ -378,9 +378,9 @@ impl CommonMarkViewerInternal {
     ) -> TokenStream {
         let mut stream = TokenStream::new();
         if self.is_blockquote {
-            let mut collected_events = delayed_events(events, |tag| {
-                matches!(tag, pulldown_cmark::TagEnd::BlockQuote(_))
-            });
+            // Cleared first, as a quote nested in this one sets it again
+            self.is_blockquote = false;
+            let mut collected_events = delayed_events_block_quote(events);
             stream.extend(self.line.try_insert_start());
 
             // See non proc macro version for reaseon
@@ -393,10 +393,7 @@ impl CommonMarkViewerInternal {
                     identifier_rendered,
                 } = alert;
 
-                let mut inner = TokenStream::new();
-                for (event, _) in collected_events.into_iter() {
-                    inner.extend(self.event(event, cache, options));
-                }
+                let inner = self.quote_content(collected_events, cache, options);
 
                 let r = accent_color.r();
                 let g = accent_color.g();
@@ -412,13 +409,9 @@ impl CommonMarkViewerInternal {
                     #inner
                 });));
             } else {
-                let mut inner = TokenStream::new();
-
-                self.text_style.quote = true;
-                for (event, _) in collected_events {
-                    inner.extend(self.event(event, cache, options));
-                }
-                self.text_style.quote = false;
+                let quote = std::mem::replace(&mut self.text_style.quote, true);
+                let inner = self.quote_content(collected_events, cache, options);
+                self.text_style.quote = quote;
 
                 stream.extend(quote!(egui_commonmark_backend::blockquote(ui, ui.visuals().weak_text_color(), |ui| {#inner});));
             }
@@ -428,10 +421,26 @@ impl CommonMarkViewerInternal {
             }
 
             stream.extend(self.line.try_insert_end());
-
-            self.is_blockquote = false;
         }
         stream
+    }
+
+    /// Generates the events of a block quote, ending with its end tag, so that the
+    /// tables, lists, definition lists and block quotes in it get their handlers.
+    fn quote_content<'e>(
+        &mut self,
+        events: Vec<(pulldown_cmark::Event<'e>, std::ops::Range<usize>)>,
+        cache: &Expr,
+        options: &CommonMarkOptions,
+    ) -> TokenStream {
+        // The quote's end tag is the last event, so a block in the quote is never
+        // taken for the last block of the document.
+        let mut events_iter = events.into_iter().enumerate().peekable();
+        let mut inner = TokenStream::new();
+        while let Some((_, (e, _))) = events_iter.next() {
+            inner.extend(self.process_event(&mut events_iter, e, cache, options));
+        }
+        inner
     }
 
     fn table<'e>(

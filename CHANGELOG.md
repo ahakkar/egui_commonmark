@@ -5,9 +5,9 @@
 ### Added
 
 - `CommonMarkViewer::list_item_spacing` sets the gap between the items of a tight
-  list, as a fraction of a row of body text. It defaults to `0.25`, a quarter row
-  as on GitHub, so items that wrap over several rows stay apart; `0.0` keeps the
-  old layout. The `egui_commonmark_macros` macros don't use it yet
+  list, as a fraction of a row of body text. It defaults to `0.0`, which keeps the
+  old layout; `0.25`, a quarter row as on GitHub, keeps items that wrap over
+  several rows apart. The `egui_commonmark_macros` macros don't use it yet
   ([#5](https://github.com/ahakkar/egui_commonmark/issues/5)).
 
 ### Fixed
@@ -21,6 +21,9 @@
   ([#3](https://github.com/ahakkar/egui_commonmark/issues/3)).
 - A table no longer has an empty band below its last row when scroll bars are not
   floating ([#3](https://github.com/ahakkar/egui_commonmark/issues/3)).
+- The copy button of a code block draws its icon, two overlapping squares and a
+  check mark after copying, instead of using the glyphs `🗐` and `✔`, which fonts
+  such as Inter don't have ([#7](https://github.com/ahakkar/egui_commonmark/issues/7)).
 
 ## 0.27.0 - 2026-12-01
 

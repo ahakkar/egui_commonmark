@@ -1936,6 +1936,15 @@ mod spacing_tests {
         layout_with(CommonMarkViewer::new, markdown)
     }
 
+    /// The rects of the text in `markdown`, as rendered with GitHub's gap of a quarter
+    /// row between the items of a tight list.
+    fn spaced_layout(markdown: &str) -> Vec<(String, egui::Rect)> {
+        layout_with(
+            || CommonMarkViewer::new().list_item_spacing(ITEM_GAP_ROWS),
+            markdown,
+        )
+    }
+
     /// The rects of the text in `markdown`, as rendered by the viewer `viewer` makes.
     fn layout_with(
         viewer: impl Fn() -> CommonMarkViewer<'static>,
@@ -1999,9 +2008,12 @@ mod spacing_tests {
         gap
     }
 
-    /// The gap between the items of a tight list by default: a quarter of a row
+    /// The `list_item_spacing` of `spaced_layout`
+    const ITEM_GAP_ROWS: f32 = 0.25;
+
+    /// The gap between the items of a tight list in `spaced_layout`
     fn item_gap() -> f32 {
-        rect(&layout("One\n"), "One").height() * 0.25
+        rect(&layout("One\n"), "One").height() * ITEM_GAP_ROWS
     }
 
     #[track_caller]
@@ -2055,8 +2067,8 @@ mod spacing_tests {
     #[test]
     fn loose_list_items_are_a_gap_apart() {
         let gap = paragraph_gap();
-        let tight = layout("- One\n- Two\n\nAfter\n");
-        let loose = layout("- One\n\n- Two\n\nAfter\n");
+        let tight = spaced_layout("- One\n- Two\n\nAfter\n");
+        let loose = spaced_layout("- One\n\n- Two\n\nAfter\n");
         assert_close(space(&tight, "One", "Two"), item_gap());
         assert_close(space(&loose, "One", "Two"), gap);
         assert_close(space(&tight, "Two", "After"), gap);
@@ -2066,7 +2078,7 @@ mod spacing_tests {
     #[test]
     fn loose_list_items_are_a_gap_apart_after_a_nested_list() {
         let gap = paragraph_gap();
-        let list = layout("1. One\n\n   - a\n   - b\n\n2. Two\n");
+        let list = spaced_layout("1. One\n\n   - a\n   - b\n\n2. Two\n");
         assert_close(space(&list, "One", "a"), gap);
         assert_close(space(&list, "a", "b"), item_gap());
         assert_close(space(&list, "b", "Two"), gap);
@@ -2078,7 +2090,7 @@ mod spacing_tests {
         let item_gap = item_gap();
         assert!(item_gap > 0.0);
         for list in ["- One\n- Two\n- Three\n", "1. One\n2. Two\n3. Three\n"] {
-            let list = layout(&format!("Before\n\n{list}\nAfter\n"));
+            let list = spaced_layout(&format!("Before\n\n{list}\nAfter\n"));
             assert_close(space(&list, "Before", "One"), gap);
             assert_close(space(&list, "One", "Two"), item_gap);
             assert_close(space(&list, "Two", "Three"), item_gap);
@@ -2090,7 +2102,7 @@ mod spacing_tests {
     fn tight_list_items_in_block_quote_are_a_fraction_of_a_row_apart() {
         let item_gap = item_gap();
         for quote in ["> - One\n> - Two\n", "> [!NOTE]\n> - One\n> - Two\n"] {
-            let list = layout(quote);
+            let list = spaced_layout(quote);
             assert_close(space(&list, "One", "Two"), item_gap);
         }
     }
@@ -2099,7 +2111,7 @@ mod spacing_tests {
     fn tight_list_items_are_a_fraction_of_a_row_apart_when_they_wrap() {
         let long = "word ".repeat(200);
         let long = long.trim_end();
-        let list = layout(&format!("- {long}\n- Two\n- {long}\n- Four\n"));
+        let list = spaced_layout(&format!("- {long}\n- Two\n- {long}\n- Four\n"));
         let one = list.iter().find(|(t, _)| t == long).unwrap().1;
         assert!(
             one.height() > 3.0 * rect(&list, "Two").height(),
@@ -2117,11 +2129,19 @@ mod spacing_tests {
     #[test]
     fn nested_tight_list_starts_below_its_parent_item() {
         let item_gap = item_gap();
-        let list = layout("- One\n  - a\n  - b\n- Two\n  1. c\n");
+        let list = spaced_layout("- One\n  - a\n  - b\n- Two\n  1. c\n");
         assert_close(space(&list, "One", "a"), 0.0);
         assert_close(space(&list, "a", "b"), item_gap);
         assert_close(space(&list, "b", "Two"), item_gap);
         assert_close(space(&list, "Two", "c"), 0.0);
+    }
+
+    #[test]
+    fn tight_list_items_have_no_gap_by_default() {
+        let list = layout("- One\n- Two\n  - a\n  - b\n- Three\n");
+        assert_close(space(&list, "One", "Two"), 0.0);
+        assert_close(space(&list, "a", "b"), 0.0);
+        assert_close(space(&list, "b", "Three"), 0.0);
     }
 
     #[test]

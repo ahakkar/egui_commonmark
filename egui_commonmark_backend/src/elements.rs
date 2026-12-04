@@ -235,30 +235,27 @@ pub fn code_block<'t>(
     // Copy icon area
     let button_area = frame_rect.shrink2(ui.style().spacing.button_padding);
 
-    // Check if we should show ✔ instead of 🗐 if the text was copied and the mouse is hovered
+    // Check if we should show the check mark instead of the copy icon if the text was copied
+    // and the mouse is hovered
     let persistent_id = ui.make_persistent_id(output.response.id);
     let copied_icon = ui.memory_mut(|m| *m.data.get_temp_mut_or_default::<bool>(persistent_id));
 
-    let copy_button = ui
-        .new_child(
+    let copy_button = copy_button(
+        &mut ui.new_child(
             egui::UiBuilder::new()
                 .max_rect(button_area)
                 .layout(egui::Layout::right_to_left(egui::Align::Min)),
-        )
-        .add(
-            egui::Button::new(if copied_icon { "✔" } else { "🗐" })
-                .small()
-                .frame(false)
-                .fill(egui::Color32::TRANSPARENT),
-        )
-        // workaround for a regression after egui 0.27 where the edit cursor was shown even when
-        // hovering over the button. We try interact_cursor first to allow the cursor to be
-        // overridden
-        .on_hover_cursor(
-            ui.visuals()
-                .interact_cursor
-                .unwrap_or(egui::CursorIcon::Default),
-        );
+        ),
+        copied_icon,
+    )
+    // workaround for a regression after egui 0.27 where the edit cursor was shown even when
+    // hovering over the button. We try interact_cursor first to allow the cursor to be
+    // overridden
+    .on_hover_cursor(
+        ui.visuals()
+            .interact_cursor
+            .unwrap_or(egui::CursorIcon::Default),
+    );
 
     // Update icon state in persistent memory
     if copied_icon && !copy_button.hovered() {
@@ -285,6 +282,54 @@ pub fn code_block<'t>(
     }
 
     (output.galley_pos, output.galley)
+}
+
+/// The copy button of a code block: two overlapping squares, or a check mark once
+/// `copied`. The icon is painted rather than drawn with a glyph, as fonts such as
+/// Inter have neither glyph.
+fn copy_button(ui: &mut Ui, copied: bool) -> egui::Response {
+    let size = ui.text_style_height(&TextStyle::Body);
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
+    response.widget_info(|| {
+        egui::WidgetInfo::labeled(
+            egui::Role::Button,
+            ui.is_enabled(),
+            if copied { "Copied" } else { "Copy" },
+        )
+    });
+
+    if ui.is_rect_visible(rect) {
+        let stroke = ui.style().interact(&response).fg_stroke;
+        let icon = rect.shrink(size * 0.15);
+        let painter = ui.painter();
+        if copied {
+            let point = |x: f32, y: f32| icon.lerp_inside(egui::vec2(x, y));
+            painter.line(
+                vec![point(0.1, 0.55), point(0.4, 0.85), point(0.9, 0.2)],
+                stroke,
+            );
+        } else {
+            let side = icon.width() * 0.7;
+            let radius = side * 0.2;
+            let back =
+                Rect::from_min_size(icon.right_top() - egui::vec2(side, 0.0), Vec2::splat(side));
+            let front = Rect::from_min_size(
+                icon.left_bottom() - egui::vec2(0.0, side),
+                Vec2::splat(side),
+            );
+            painter.rect_stroke(back, radius, stroke, egui::StrokeKind::Middle);
+            // Fill the front square to hide the part of the back square under it
+            painter.rect(
+                front,
+                radius,
+                ui.visuals().extreme_bg_color,
+                stroke,
+                egui::StrokeKind::Middle,
+            );
+        }
+    }
+
+    response
 }
 
 // Stripped down version of egui's Checkbox. The only difference is that this

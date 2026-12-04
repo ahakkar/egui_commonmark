@@ -103,7 +103,7 @@ impl Default for CommonMarkOptions<'_> {
     fn default() -> Self {
         Self {
             indentation_spaces: 4,
-            list_item_spacing: 0.25,
+            list_item_spacing: 0.0,
             table_column_spacing: 0.0,
             max_image_width: None,
             show_alt_text_on_hover: true,

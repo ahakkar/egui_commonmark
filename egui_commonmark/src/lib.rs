@@ -178,8 +178,8 @@ impl<'f> CommonMarkViewer<'f> {
     }
 
     /// The gap between the items of a tight list, as a fraction of the height of a
-    /// row of body text. By default this is `0.25`, a quarter row, as on GitHub.
-    /// `0.0` puts each item on the row right below the item before it.
+    /// row of body text. By default this is `0.0`, which puts each item on the row
+    /// right below the item before it. `0.25`, a quarter row, gives the gap GitHub has.
     ///
     /// Loose lists, whose items are a paragraph gap apart, are not affected.
     /// Only affects the runtime parser, not the `egui_commonmark_macros` macros.

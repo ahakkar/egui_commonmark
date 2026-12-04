@@ -13,6 +13,13 @@
   table's header row (default: no fill), and `table_striped` turns the row stripes
   off (default: on). The macros don't use them yet
   ([#14](https://github.com/ahakkar/egui_commonmark/issues/14)).
+- `CommonMarkViewer::strong_font_family` draws strong text, such as `**bold**` and
+  headings 1 to 4, in a font family of its own (default: unset, the family
+  doesn't change). egui has no bold of its own, and `.strong()` only changes the
+  colour, so an app can register a bold font as a family and pass it here.
+  Strong inline code stays monospace. `table_header_strong` draws table header
+  cells strong (default: off). The macros don't use them yet
+  ([#15](https://github.com/ahakkar/egui_commonmark/issues/15)).
 
 ### Fixed
 

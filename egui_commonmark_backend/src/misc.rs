@@ -29,6 +29,14 @@ pub struct CommonMarkOptions<'f> {
     /// The gap between the items of a tight list, in rows of body text.
     pub list_item_spacing: f32,
     pub table_column_spacing: f32,
+    /// The background of a table's header row in the light theme. `None` leaves
+    /// the header row without a fill.
+    pub table_header_fill_light: Option<egui::Color32>,
+    /// The background of a table's header row in the dark theme. `None` leaves
+    /// the header row without a fill.
+    pub table_header_fill_dark: Option<egui::Color32>,
+    /// Whether the body rows of a table are striped.
+    pub table_striped: bool,
     pub max_image_width: Option<usize>,
     pub show_alt_text_on_hover: bool,
     pub default_width: Option<usize>,
@@ -74,6 +82,9 @@ impl std::fmt::Debug for CommonMarkOptions<'_> {
         s.field("indentation_spaces", &self.indentation_spaces)
             .field("list_item_spacing", &self.list_item_spacing)
             .field("table_column_spacing", &self.table_column_spacing)
+            .field("table_header_fill_light", &self.table_header_fill_light)
+            .field("table_header_fill_dark", &self.table_header_fill_dark)
+            .field("table_striped", &self.table_striped)
             .field("max_image_width", &self.max_image_width)
             .field("show_alt_text_on_hover", &self.show_alt_text_on_hover)
             .field("default_width", &self.default_width);
@@ -105,6 +116,9 @@ impl Default for CommonMarkOptions<'_> {
             indentation_spaces: 4,
             list_item_spacing: 0.0,
             table_column_spacing: 0.0,
+            table_header_fill_light: None,
+            table_header_fill_dark: None,
+            table_striped: true,
             max_image_width: None,
             show_alt_text_on_hover: true,
             default_width: None,
@@ -136,6 +150,15 @@ impl CommonMarkOptions<'_> {
             &self.theme_dark
         } else {
             &self.theme_light
+        }
+    }
+
+    /// The background of a table's header row in the current theme, if it has one.
+    pub fn table_header_fill(&self, ui: &Ui) -> Option<egui::Color32> {
+        if ui.visuals().dark_mode {
+            self.table_header_fill_dark
+        } else {
+            self.table_header_fill_light
         }
     }
 

@@ -9,6 +9,10 @@
   old layout; `0.25`, a quarter row as on GitHub, keeps items that wrap over
   several rows apart. The `egui_commonmark_macros` macros don't use it yet
   ([#5](https://github.com/ahakkar/egui_commonmark/issues/5)).
+- `CommonMarkViewer::table_header_fill_light` / `table_header_fill_dark` fill a
+  table's header row (default: no fill), and `table_striped` turns the row stripes
+  off (default: on). The macros don't use them yet
+  ([#14](https://github.com/ahakkar/egui_commonmark/issues/14)).
 
 ### Fixed
 

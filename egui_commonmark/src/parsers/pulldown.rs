@@ -16,18 +16,23 @@ use egui_commonmark_backend::pulldown::*;
 use egui_commonmark_backend::search::search_intervals;
 use pulldown_cmark::{CowStr, HeadingLevel};
 
-/// Newline logic is constructed by the following:
-/// All elements try to insert a newline before them (if they are allowed)
-/// and end their own line.
+/// Spacing between blocks, following GitHub's layout: a block has one gap below it
+/// and none above it, so two blocks are one gap apart and gaps never stack.
+///
+/// [`newline`] ends the row when the row has content, and adds an empty row when it
+/// does not. A block ends its row before it starts, and asks for a gap when it ends.
+/// The gap is only added when the next block or inline content starts, so the last
+/// block in a list item or block quote, or in the document, adds no gap.
 struct Newline {
-    /// Whether a newline should not be inserted before a widget. This is only for
-    /// the first widget.
-    should_not_start_newline_forced: bool,
-    /// Whether an element should insert a newline before it
-    should_start_newline: bool,
-    /// Whether an element should end it's own line using a newline
-    /// This will have to be set to false in cases such as when blocks are within
-    /// a list.
+    /// Whether nothing has been rendered yet.
+    is_document_start: bool,
+    /// Whether the current row has content, so that a block has to end it first.
+    row_has_content: bool,
+    /// Whether the previous block asked for a gap before whatever comes next.
+    wants_gap: bool,
+    /// Whether a block ends its own row as soon as it ends. False within a list,
+    /// where the row ends when the next item starts instead: a newline at the end of
+    /// a list item would make the item's `Ui` a row taller.
     should_end_newline: bool,
     /// only false when the widget is the last one.
     should_end_newline_forced: bool,
@@ -36,8 +41,9 @@ struct Newline {
 impl Default for Newline {
     fn default() -> Self {
         Self {
-            should_not_start_newline_forced: true,
-            should_start_newline: true,
+            is_document_start: true,
+            row_has_content: false,
+            wants_gap: false,
             should_end_newline: true,
             should_end_newline_forced: true,
         }
@@ -45,30 +51,56 @@ impl Default for Newline {
 }
 
 impl Newline {
-    pub fn can_insert_end(&self) -> bool {
-        self.should_end_newline && self.should_end_newline_forced
-    }
-
-    pub fn can_insert_start(&self) -> bool {
-        self.should_start_newline && !self.should_not_start_newline_forced
-    }
-
-    pub fn try_insert_start(&self, ui: &mut Ui) {
-        if self.can_insert_start() {
+    /// Ends the current row, if it has content.
+    pub fn end_line(&mut self, ui: &mut Ui) {
+        if self.row_has_content {
             newline(ui);
+            self.row_has_content = false;
         }
     }
 
-    pub fn try_insert_end(&self, ui: &mut Ui) {
-        if self.can_insert_end() {
+    /// Starts a block on a row of its own, a gap below the previous block.
+    pub fn start_block(&mut self, ui: &mut Ui) {
+        self.end_line(ui);
+        if self.wants_gap {
             newline(ui);
+            self.wants_gap = false;
         }
+    }
+
+    /// Ends a block.
+    pub fn end_block(&mut self, ui: &mut Ui) {
+        if self.should_end_newline && self.should_end_newline_forced {
+            self.end_line(ui);
+        }
+        self.wants_gap = true;
+    }
+
+    /// Call after adding a block's widget, such as a table, to the current row.
+    pub fn added_widget(&mut self) {
+        self.row_has_content = true;
+    }
+
+    /// Call before adding inline content to the current row.
+    pub fn content(&mut self, ui: &mut Ui) {
+        if self.wants_gap {
+            // Inline content after a block, such as text after a code block in a
+            // tight list item.
+            self.start_block(ui);
+        }
+        self.row_has_content = true;
+    }
+
+    /// The state to resume rendering in after a top-level block has ended.
+    pub fn resume_after_block(&mut self) {
+        self.is_document_start = false;
+        self.row_has_content = false;
+        self.wants_gap = true;
     }
 }
 
 #[derive(Default)]
 struct DefinitionList {
-    is_first_item: bool,
     is_def_list_def: bool,
 }
 
@@ -377,7 +409,7 @@ impl CommonMarkViewerInternal {
             }
 
             if index == 0 {
-                self.line.should_not_start_newline_forced = false;
+                self.line.is_document_start = false;
             }
         }
         content_origin_y
@@ -612,7 +644,7 @@ impl CommonMarkViewerInternal {
                     // accounted for in skip_height — re-processing it would add a
                     // duplicate newline. Start from the next event instead.
                     let (skip_count, take_count) = if let Some(sp) = preceding_split {
-                        self.line.should_not_start_newline_forced = false;
+                        self.line.resume_after_block();
                         // last_event_index should always be >= event_index because
                         // split-points are ordered, but guard against stale
                         // cache or tiny documents producing an underflow.
@@ -696,7 +728,7 @@ impl CommonMarkViewerInternal {
                                 max_width,
                             );
                             if i == 0 {
-                                self.line.should_not_start_newline_forced = false;
+                                self.line.is_document_start = false;
                             }
                         }
 
@@ -833,18 +865,20 @@ impl CommonMarkViewerInternal {
 
             let mut events_iter = item_events.into_iter().enumerate().peekable();
 
-            self.line.try_insert_start(ui);
+            // The definition starts on the row below its title
+            self.line.end_line(ui);
 
             // Process a single event separately so that we do not insert spaces where we do not
             // want them
-            self.line.should_start_newline = false;
             if let Some((_, (e, src_span))) = events_iter.next() {
                 self.process_event(ui, &mut events_iter, e, src_span, cache, options, max_width);
             }
 
+            self.line.content(ui);
             ui.label(" ".repeat(options.indentation_spaces));
-            self.line.should_start_newline = true;
-            self.line.should_end_newline = false;
+            let should_end_newline = std::mem::replace(&mut self.line.should_end_newline, false);
+            // The content starts at the start of a row of its own `Ui`
+            self.line.row_has_content = false;
             // Required to ensure that the content is aligned with the indentation
             ui.horizontal_wrapped(|ui| {
                 while let Some((_, (e, src_span))) = events_iter.next() {
@@ -859,21 +893,9 @@ impl CommonMarkViewerInternal {
                     );
                 }
             });
-            self.line.should_end_newline = true;
-
-            // Only end the definition items line if it is not the last element in the list
-            if !matches!(
-                events.peek(),
-                Some((
-                    _,
-                    (
-                        pulldown_cmark::Event::End(pulldown_cmark::TagEnd::DefinitionList),
-                        _
-                    )
-                ))
-            ) {
-                self.line.try_insert_end(ui);
-            }
+            self.line.should_end_newline = should_end_newline;
+            self.line.added_widget();
+            self.line.end_block(ui);
         }
     }
 
@@ -889,8 +911,21 @@ impl CommonMarkViewerInternal {
             self.is_list_item = false;
 
             let item_events = delayed_events_list_item(events);
+            // pulldown-cmark wraps the text of a list item in a paragraph only in a
+            // loose list
+            if matches!(
+                item_events.first(),
+                Some((
+                    pulldown_cmark::Event::Start(pulldown_cmark::Tag::Paragraph),
+                    _
+                ))
+            ) {
+                self.list.set_loose();
+            }
             let mut events_iter = item_events.into_iter().enumerate().peekable();
 
+            // The content starts at the start of a row of its own `Ui`
+            self.line.row_has_content = false;
             // Required to ensure that the content of the list item is aligned with
             // the * or - when wrapping
             ui.horizontal_wrapped(|ui| {
@@ -906,6 +941,9 @@ impl CommonMarkViewerInternal {
                     );
                 }
             });
+            // The item's `Ui` is now in the row. Whether its content asked for a gap
+            // carries over to what follows the item.
+            self.line.added_widget();
         }
     }
 
@@ -921,15 +959,14 @@ impl CommonMarkViewerInternal {
             let mut collected_events = delayed_events(events, |tag| {
                 matches!(tag, pulldown_cmark::TagEnd::BlockQuote(_))
             });
-            // A block quote always needs a line of its own, also inside a list item.
-            if !self.line.should_not_start_newline_forced {
-                newline(ui);
-            }
-
-            // Currently the blockquotes are made in such a way that they need a newline at the end
-            // and the start so when this is the first element in the markdown the newline must be
-            // manually enabled
-            self.line.should_not_start_newline_forced = false;
+            self.line.start_block(ui);
+            // Outside a list a block quote has an empty row above and below its
+            // content. The one below comes from its last block ending its row.
+            let is_padded = !self.list.is_inside_a_list();
+            // A heading in the quote is not at the start of the document
+            self.line.is_document_start = false;
+            // The content starts at the start of a row of the quote's own `Ui`
+            self.line.row_has_content = false;
 
             // Capture the source byte range of the first Text event *before*
             // `parse_alerts` deletes it.  This is the position of the alert keyword
@@ -1017,13 +1054,18 @@ impl CommonMarkViewerInternal {
                         ui.colored_label(alert.accent_color, &alert.identifier_rendered);
                     }
 
-                    newline(ui);
+                    // The title acts as a block of its own
+                    self.line.row_has_content = true;
+                    self.line.wants_gap = is_padded;
                     for (event, src_span) in collected_events {
                         self.event(ui, event, src_span, cache, options, max_width);
                     }
                 });
             } else {
                 blockquote(ui, ui.visuals().weak_text_color(), |ui| {
+                    if is_padded {
+                        newline(ui);
+                    }
                     self.text_style.quote = true;
                     for (event, src_span) in collected_events {
                         self.event(ui, event, src_span, cache, options, max_width);
@@ -1036,9 +1078,8 @@ impl CommonMarkViewerInternal {
                 self.line.should_end_newline_forced = false;
             }
 
-            if self.line.should_end_newline_forced {
-                newline(ui);
-            }
+            self.line.added_widget();
+            self.line.end_block(ui);
             self.is_blockquote = false;
         }
     }
@@ -1053,10 +1094,7 @@ impl CommonMarkViewerInternal {
         max_width: f32,
     ) {
         if self.is_table {
-            // A table always needs a line of its own, also inside a list item.
-            if !self.line.should_not_start_newline_forced {
-                newline(ui);
-            }
+            self.line.start_block(ui);
 
             let id = ui.make_persistent_id(("_table", self.curr_table));
             self.curr_table += 1;
@@ -1077,7 +1115,13 @@ impl CommonMarkViewerInternal {
             egui::Frame::group(ui.style()).show(ui, |ui| {
                 let Table { header, rows } = parse_table(events);
 
-                ui.spacing_mut().scroll.content_margin.bottom = ui.spacing().scroll.bar_width as i8;
+                // A floating scroll bar is drawn on top of the content, so leave room for
+                // it below the last row. Otherwise the scroll area makes room for the bar
+                // itself when the table needs one.
+                if ui.spacing().scroll.floating {
+                    ui.spacing_mut().scroll.content_margin.bottom =
+                        ui.spacing().scroll.bar_width as i8;
+                }
 
                 egui::ScrollArea::horizontal()
                     .id_salt(id.with("_hscroll"))
@@ -1092,17 +1136,7 @@ impl CommonMarkViewerInternal {
                                 for col in header {
                                     ui.horizontal(|ui| {
                                         for (e, src_span) in col {
-                                            let tmp_start = std::mem::replace(
-                                                &mut self.line.should_start_newline,
-                                                false,
-                                            );
-                                            let tmp_end = std::mem::replace(
-                                                &mut self.line.should_end_newline,
-                                                false,
-                                            );
                                             self.event(ui, e, src_span, cache, options, max_width);
-                                            self.line.should_start_newline = tmp_start;
-                                            self.line.should_end_newline = tmp_end;
                                         }
                                     });
                                 }
@@ -1113,19 +1147,9 @@ impl CommonMarkViewerInternal {
                                     for col in row {
                                         ui.horizontal(|ui| {
                                             for (e, src_span) in col {
-                                                let tmp_start = std::mem::replace(
-                                                    &mut self.line.should_start_newline,
-                                                    false,
-                                                );
-                                                let tmp_end = std::mem::replace(
-                                                    &mut self.line.should_end_newline,
-                                                    false,
-                                                );
                                                 self.event(
                                                     ui, e, src_span, cache, options, max_width,
                                                 );
-                                                self.line.should_start_newline = tmp_start;
-                                                self.line.should_end_newline = tmp_end;
                                             }
                                         });
                                     }
@@ -1169,9 +1193,8 @@ impl CommonMarkViewerInternal {
                 self.line.should_end_newline_forced = false;
             }
 
-            if self.line.should_end_newline_forced {
-                newline(ui);
-            }
+            self.line.added_widget();
+            self.line.end_block(ui);
         }
     }
 
@@ -1188,14 +1211,17 @@ impl CommonMarkViewerInternal {
             pulldown_cmark::Event::Start(tag) => self.start_tag(ui, tag, cache, options),
             pulldown_cmark::Event::End(tag) => self.end_tag(ui, tag, cache, options, max_width),
             pulldown_cmark::Event::Text(text) => {
+                self.line.content(ui);
                 self.event_text(text, src_span, ui, cache, options);
             }
             pulldown_cmark::Event::Code(text) => {
+                self.line.content(ui);
                 self.text_style.code = true;
                 self.event_text(text, src_span, ui, cache, options);
                 self.text_style.code = false;
             }
             pulldown_cmark::Event::InlineHtml(text) => {
+                self.line.content(ui);
                 self.event_text(text, src_span, ui, cache, options);
             }
 
@@ -1203,21 +1229,31 @@ impl CommonMarkViewerInternal {
                 if options.html_fn.is_some() {
                     self.html_block.push_str(&text);
                 } else {
+                    self.line.content(ui);
                     self.event_text(text, src_span, ui, cache, options);
                 }
             }
             pulldown_cmark::Event::FootnoteReference(footnote) => {
+                self.line.content(ui);
                 footnote_start(ui, &footnote);
             }
             pulldown_cmark::Event::SoftBreak => {
+                self.line.content(ui);
                 soft_break(ui);
             }
-            pulldown_cmark::Event::HardBreak => newline(ui),
+            pulldown_cmark::Event::HardBreak => {
+                self.line.content(ui);
+                newline(ui);
+                self.line.row_has_content = false;
+            }
             pulldown_cmark::Event::Rule => {
-                self.line.try_insert_start(ui);
-                rule(ui, self.line.can_insert_end());
+                self.line.start_block(ui);
+                rule(ui, false);
+                self.line.added_widget();
+                self.line.end_block(ui);
             }
             pulldown_cmark::Event::TaskListMarker(mut checkbox) => {
+                self.line.content(ui);
                 if options.mutable {
                     if ui
                         .add(egui::Checkbox::without_text(&mut checkbox))
@@ -1234,11 +1270,13 @@ impl CommonMarkViewerInternal {
             }
             pulldown_cmark::Event::InlineMath(tex) => {
                 if let Some(math_fn) = options.math_fn {
+                    self.line.content(ui);
                     math_fn(ui, &tex, true);
                 }
             }
             pulldown_cmark::Event::DisplayMath(tex) => {
                 if let Some(math_fn) = options.math_fn {
+                    self.line.content(ui);
                     math_fn(ui, &tex, false);
                 }
             }
@@ -1351,7 +1389,7 @@ impl CommonMarkViewerInternal {
         let vc = viewer_cache(cache, &options.source_id.unwrap_or(Id::NULL));
         match tag {
             pulldown_cmark::Tag::Paragraph => {
-                self.line.try_insert_start(ui);
+                self.line.start_block(ui);
             }
             pulldown_cmark::Tag::Heading { level, id, .. } => {
                 if let Some(scroll_target) = vc.scroll_to_id_target()
@@ -1362,9 +1400,11 @@ impl CommonMarkViewerInternal {
                     vc.scroll_to_id_target_mut().take();
                 }
 
-                // Headings should always insert a newline even if it is at the start.
-                // Whether this is okay in all scenarios is a different question.
-                newline(ui);
+                // A heading at the start of the document has an empty row above it.
+                if self.line.is_document_start {
+                    newline(ui);
+                }
+                self.line.start_block(ui);
                 self.text_style.heading = Some(match level {
                     HeadingLevel::H1 => 0,
                     HeadingLevel::H2 => 1,
@@ -1397,18 +1437,13 @@ impl CommonMarkViewerInternal {
                         });
                     }
                 }
-                // A code block always needs a line of its own. Inside a list
-                // `should_start_newline` is off, so `try_insert_start` would do
-                // nothing and the block would be laid out after the item's text,
-                // leaving it only the width remaining on that line.
-                if !self.line.should_not_start_newline_forced {
-                    newline(ui);
-                }
+                self.line.start_block(ui);
             }
 
             pulldown_cmark::Tag::List(point) => {
-                if !self.list.is_inside_a_list() && self.line.can_insert_start() {
-                    newline(ui);
+                // The items of a nested list start in `Tag::Item`
+                if !self.list.is_inside_a_list() {
+                    self.line.start_block(ui);
                 }
 
                 if let Some(number) = point {
@@ -1416,20 +1451,26 @@ impl CommonMarkViewerInternal {
                 } else {
                     self.list.start_level_without_number();
                 }
-                self.line.should_start_newline = false;
                 self.line.should_end_newline = false;
             }
 
             pulldown_cmark::Tag::Item => {
                 self.is_list_item = true;
+                // Items of a loose list are a gap apart, also after a nested list.
+                if self.list.is_loose() {
+                    self.line.wants_gap = true;
+                }
+                self.line.start_block(ui);
                 self.list.start_item(ui, options);
+                self.line.added_widget();
             }
 
             pulldown_cmark::Tag::FootnoteDefinition(note) => {
-                self.line.try_insert_start(ui);
+                self.line.start_block(ui);
 
-                self.line.should_start_newline = false;
                 self.line.should_end_newline = false;
+                // The marker is not counted as content, so that the paragraph that
+                // follows starts on the marker's row.
                 footnote(ui, &note);
             }
             pulldown_cmark::Tag::Table(_) => {
@@ -1457,22 +1498,12 @@ impl CommonMarkViewerInternal {
                 self.image = Some(crate::Image::new(&dest_url, options));
             }
             pulldown_cmark::Tag::HtmlBlock => {
-                self.line.try_insert_start(ui);
+                self.line.start_block(ui);
             }
             pulldown_cmark::Tag::MetadataBlock(_) => {}
 
-            pulldown_cmark::Tag::DefinitionList => {
-                self.line.try_insert_start(ui);
-                self.def_list.is_first_item = true;
-            }
-            pulldown_cmark::Tag::DefinitionListTitle => {
-                // we disable newline as the first title should not insert a newline
-                // as we have already done that upon the DefinitionList Tag
-                if !self.def_list.is_first_item {
-                    self.line.try_insert_start(ui)
-                } else {
-                    self.def_list.is_first_item = false;
-                }
+            pulldown_cmark::Tag::DefinitionList | pulldown_cmark::Tag::DefinitionListTitle => {
+                self.line.start_block(ui);
             }
             pulldown_cmark::Tag::DefinitionListDefinition => {
                 self.def_list.is_def_list_def = true;
@@ -1492,10 +1523,10 @@ impl CommonMarkViewerInternal {
     ) {
         match tag {
             pulldown_cmark::TagEnd::Paragraph => {
-                self.line.try_insert_end(ui);
+                self.line.end_block(ui);
             }
             pulldown_cmark::TagEnd::Heading { .. } => {
-                self.line.try_insert_end(ui);
+                self.line.end_block(ui);
                 self.text_style.heading = None;
             }
             pulldown_cmark::TagEnd::BlockQuote(_) => {}
@@ -1504,23 +1535,19 @@ impl CommonMarkViewerInternal {
             }
 
             pulldown_cmark::TagEnd::List(_) => {
-                if self.list.is_last_level() {
-                    self.line.should_start_newline = true;
-                    self.line.should_end_newline = true;
-                }
-
-                self.list.end_level(ui, self.line.can_insert_end());
+                self.list.end_level();
 
                 if !self.list.is_inside_a_list() {
+                    self.line.should_end_newline = true;
+                    self.line.end_block(ui);
                     // Reset all the state and make it ready for the next list that occurs
                     self.list = List::default();
                 }
             }
             pulldown_cmark::TagEnd::Item => {}
             pulldown_cmark::TagEnd::FootnoteDefinition => {
-                self.line.should_start_newline = true;
                 self.line.should_end_newline = true;
-                self.line.try_insert_end(ui);
+                self.line.end_block(ui);
             }
             pulldown_cmark::TagEnd::Table => {}
             pulldown_cmark::TagEnd::TableHead => {}
@@ -1539,6 +1566,7 @@ impl CommonMarkViewerInternal {
                 self.text_style.strikethrough = false;
             }
             pulldown_cmark::TagEnd::Link => {
+                self.line.content(ui);
                 if let Some(link) = self.link.take() {
                     let (scrolled, match_ys) = link.end(
                         ui,
@@ -1555,6 +1583,7 @@ impl CommonMarkViewerInternal {
                 }
             }
             pulldown_cmark::TagEnd::Image => {
+                self.line.content(ui);
                 if let Some(image) = self.image.take() {
                     let (height, scrolled, match_ys) = image.end(
                         ui,
@@ -1574,6 +1603,7 @@ impl CommonMarkViewerInternal {
             }
             pulldown_cmark::TagEnd::HtmlBlock => {
                 if let Some(html_fn) = options.html_fn {
+                    self.line.content(ui);
                     html_fn(ui, &self.html_block);
                     self.html_block.clear();
                 }
@@ -1581,7 +1611,7 @@ impl CommonMarkViewerInternal {
 
             pulldown_cmark::TagEnd::MetadataBlock(_) => {}
 
-            pulldown_cmark::TagEnd::DefinitionList => self.line.try_insert_end(ui),
+            pulldown_cmark::TagEnd::DefinitionList => self.line.end_block(ui),
             pulldown_cmark::TagEnd::DefinitionListTitle
             | pulldown_cmark::TagEnd::DefinitionListDefinition => {}
             pulldown_cmark::TagEnd::Superscript | pulldown_cmark::TagEnd::Subscript => {}
@@ -1619,9 +1649,8 @@ impl CommonMarkViewerInternal {
                 }
             }
 
-            if self.line.should_end_newline_forced {
-                newline(ui);
-            }
+            self.line.added_widget();
+            self.line.end_block(ui);
         }
     }
 }
@@ -1872,5 +1901,138 @@ mod perf_tests {
             delta <= 1,
             "expected at most 1 full render across {FRAMES} steady-state frames, got {delta}"
         );
+    }
+}
+
+#[cfg(test)]
+mod spacing_tests {
+    use crate::{CommonMarkCache, CommonMarkViewer};
+
+    /// The rects of the text in `markdown`, as rendered.
+    fn layout(markdown: &str) -> Vec<(String, egui::Rect)> {
+        fn collect(shape: &egui::Shape, out: &mut Vec<(String, egui::Rect)>) {
+            match shape {
+                egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| collect(s, out)),
+                egui::Shape::Text(t) => {
+                    out.push((
+                        t.galley.text().to_owned(),
+                        t.galley.rect.translate(t.pos.to_vec2()),
+                    ));
+                }
+                _ => {}
+            }
+        }
+
+        let ctx = egui::Context::default();
+        ctx.set_fonts(egui::FontDefinitions::default());
+        let mut cache = CommonMarkCache::default();
+        let mut texts = Vec::new();
+        // The first pass only measures the tables
+        for _ in 0..2 {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(800.0, 2000.0),
+                )),
+                ..Default::default()
+            };
+            let output = ctx.run_ui(input, |ui| {
+                CommonMarkViewer::new().show(ui, &mut cache, markdown);
+            });
+            texts.clear();
+            output
+                .shapes
+                .iter()
+                .for_each(|s| collect(&s.shape, &mut texts));
+            output.drop_without_applying_deltas();
+        }
+        texts
+    }
+
+    fn rect(texts: &[(String, egui::Rect)], text: &str) -> egui::Rect {
+        texts
+            .iter()
+            .find(|(t, _)| t == text)
+            .unwrap_or_else(|| panic!("{text:?} was not rendered"))
+            .1
+    }
+
+    /// The space between the bottom of `above` and the top of `below`
+    fn space(texts: &[(String, egui::Rect)], above: &str, below: &str) -> f32 {
+        rect(texts, below).top() - rect(texts, above).bottom()
+    }
+
+    fn paragraph_gap() -> f32 {
+        let gap = space(&layout("One\n\nTwo\n"), "One", "Two");
+        assert!(gap > 0.0);
+        gap
+    }
+
+    #[track_caller]
+    fn assert_close(a: f32, b: f32) {
+        assert!((a - b).abs() < 0.5, "{a} != {b}");
+    }
+
+    #[test]
+    fn table_in_loose_list_item_is_spaced_as_at_top_level() {
+        let top = layout("Item\n\n| Cell |\n|---|\n| x |\n\nAfter\n");
+        let list = layout("- Item\n\n  | Cell |\n  |---|\n  | x |\n\nAfter\n");
+        assert_close(space(&list, "Item", "Cell"), space(&top, "Item", "Cell"));
+        assert_close(space(&list, "x", "After"), space(&top, "x", "After"));
+    }
+
+    #[test]
+    fn code_block_in_loose_list_item_is_spaced_as_at_top_level() {
+        let top = layout("Item\n\n```\ncode\n```\n\nAfter\n");
+        let list = layout("- Item\n\n  ```\n  code\n  ```\n- After\n");
+        assert_close(space(&list, "Item", "code"), space(&top, "Item", "code"));
+        assert_close(space(&list, "code", "After"), space(&top, "code", "After"));
+    }
+
+    #[test]
+    fn block_quotes_in_loose_list_item_are_a_gap_apart() {
+        let gap = paragraph_gap();
+        let list = layout("- Item\n\n  > Quote one\n\n  > Quote two\n- Next\n\nAfter\n");
+        assert_close(space(&list, "Item", "Quote one"), gap);
+        assert_close(space(&list, "Quote one", "Quote two"), gap);
+        assert_close(space(&list, "Quote two", "Next"), gap);
+        assert_close(space(&list, "Next", "After"), gap);
+    }
+
+    #[test]
+    fn blocks_in_tight_list_item_start_below_its_text() {
+        let gap = paragraph_gap();
+        for block in ["```\n  Block\n  ```", "> Block", "| Block |\n  |---|"] {
+            let tight = layout(&format!("- Item\n  {block}\n- Next\n"));
+            let loose = layout(&format!("- Item\n\n  {block}\n- Next\n"));
+            assert_close(
+                space(&loose, "Item", "Block"),
+                space(&tight, "Item", "Block") + gap,
+            );
+            assert_close(
+                space(&tight, "Block", "Next"),
+                space(&loose, "Block", "Next"),
+            );
+        }
+    }
+
+    #[test]
+    fn loose_list_items_are_a_gap_apart() {
+        let gap = paragraph_gap();
+        let tight = layout("- One\n- Two\n\nAfter\n");
+        let loose = layout("- One\n\n- Two\n\nAfter\n");
+        assert_close(space(&tight, "One", "Two"), 0.0);
+        assert_close(space(&loose, "One", "Two"), gap);
+        assert_close(space(&tight, "Two", "After"), gap);
+        assert_close(space(&loose, "Two", "After"), gap);
+    }
+
+    #[test]
+    fn loose_list_items_are_a_gap_apart_after_a_nested_list() {
+        let gap = paragraph_gap();
+        let list = layout("1. One\n\n   - a\n   - b\n\n2. Two\n");
+        assert_close(space(&list, "One", "a"), gap);
+        assert_close(space(&list, "a", "b"), 0.0);
+        assert_close(space(&list, "b", "Two"), gap);
     }
 }

@@ -24,6 +24,14 @@
 - The copy button of a code block draws its icon, two overlapping squares and a
   check mark after copying, instead of using the glyphs `🗐` and `✔`, which fonts
   such as Inter don't have ([#7](https://github.com/ahakkar/egui_commonmark/issues/7)).
+- Block quotes and alerts outside a list are spaced like paragraphs, as on GitHub:
+  one gap from the blocks above and below them, also between two quotes, where
+  they had an empty row above and below their content. An alert has a gap between
+  its title and body, also in a list, and no empty row above its title. The bar
+  of a quote covers its content from top to bottom. A list or footnote at the end
+  of a quote no longer adds an empty row to it. The `egui_commonmark_macros`
+  macros keep the old spacing
+  ([#8](https://github.com/ahakkar/egui_commonmark/issues/8)).
 
 ## 0.27.0 - 2026-12-01
 

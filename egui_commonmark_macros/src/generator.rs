@@ -437,9 +437,11 @@ impl CommonMarkViewerInternal {
         // taken for the last block of the document.
         let mut events_iter = events.into_iter().enumerate().peekable();
         let mut inner = TokenStream::new();
+
         while let Some((_, (e, _))) = events_iter.next() {
             inner.extend(self.process_event(&mut events_iter, e, cache, options));
         }
+
         inner
     }
 

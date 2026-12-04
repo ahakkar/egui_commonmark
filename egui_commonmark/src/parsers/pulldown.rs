@@ -66,6 +66,7 @@ impl Newline {
     /// Starts a block on a row of its own, a gap below the previous block.
     pub fn start_block(&mut self, ui: &mut Ui) {
         self.end_line(ui);
+
         if self.wants_gap {
             newline(ui);
             self.wants_gap = false;
@@ -82,10 +83,12 @@ impl Newline {
             ui.spacing_mut().item_spacing.y = gap;
             ui.end_row();
             ui.spacing_mut().item_spacing.y = item_spacing;
+
             // `end_row` leaves the new row with no height
             ui.set_row_height(ui.text_style_height(&TextStyle::Body));
             self.row_has_content = false;
         }
+
         self.start_block(ui);
     }
 
@@ -94,6 +97,7 @@ impl Newline {
         if self.should_end_newline && self.should_end_newline_forced {
             self.end_line(ui);
         }
+
         self.wants_gap = true;
     }
 
@@ -109,6 +113,7 @@ impl Newline {
             // tight list item.
             self.start_block(ui);
         }
+
         self.row_has_content = true;
     }
 
@@ -689,6 +694,7 @@ impl CommonMarkViewerInternal {
                     // duplicate newline. Start from the next event instead.
                     let (skip_count, take_count) = if let Some(sp) = preceding_split {
                         self.line.resume_after_block();
+
                         // last_event_index should always be >= event_index because
                         // split-points are ordered, but guard against stale
                         // cache or tiny documents producing an underflow.
@@ -921,8 +927,10 @@ impl CommonMarkViewerInternal {
             self.line.content(ui);
             ui.label(" ".repeat(options.indentation_spaces));
             let should_end_newline = std::mem::replace(&mut self.line.should_end_newline, false);
+
             // The content starts at the start of a row of its own `Ui`
             self.line.row_has_content = false;
+
             // Required to ensure that the content is aligned with the indentation
             wrapped_from_row_top(ui, |ui| {
                 while let Some((_, (e, src_span))) = events_iter.next() {
@@ -955,6 +963,7 @@ impl CommonMarkViewerInternal {
             self.is_list_item = false;
 
             let item_events = delayed_events_list_item(events);
+
             // pulldown-cmark wraps the text of a list item in a paragraph only in a
             // loose list
             if matches!(
@@ -966,10 +975,12 @@ impl CommonMarkViewerInternal {
             ) {
                 self.list.set_loose();
             }
+
             let mut events_iter = item_events.into_iter().enumerate().peekable();
 
             // The content starts at the start of a row of its own `Ui`
             self.line.row_has_content = false;
+
             // Required to ensure that the content of the list item is aligned with
             // the * or - when wrapping
             wrapped_from_row_top(ui, |ui| {
@@ -985,6 +996,7 @@ impl CommonMarkViewerInternal {
                     );
                 }
             });
+
             // The item's `Ui` is now in the row. Whether its content asked for a gap
             // carries over to what follows the item.
             self.line.added_widget();
@@ -1004,10 +1016,13 @@ impl CommonMarkViewerInternal {
             self.is_blockquote = false;
             let mut collected_events = delayed_events_block_quote(events);
             self.line.start_block(ui);
+
             // A heading in the quote is not at the start of the document
             self.line.is_document_start = false;
+
             // The content starts at the start of a row of the quote's own `Ui`
             self.line.row_has_content = false;
+
             // A block in the quote ends its row when the next block starts, as in a
             // list: if the last block ended its row, the quote's frame would be a row
             // taller. The row ends after the frame instead.
@@ -1112,6 +1127,7 @@ impl CommonMarkViewerInternal {
             }
 
             self.line.should_end_newline = should_end_newline;
+
             if events.peek().is_none() {
                 self.line.should_end_newline_forced = false;
             }
@@ -1134,6 +1150,7 @@ impl CommonMarkViewerInternal {
         // The quote's end tag is the last event, so a block in the quote is never
         // taken for the last block of the document.
         let mut events_iter = events.into_iter().enumerate().peekable();
+
         while let Some((_, (e, src_span))) = events_iter.next() {
             self.process_event(ui, &mut events_iter, e, src_span, cache, options, max_width);
         }
@@ -1169,6 +1186,7 @@ impl CommonMarkViewerInternal {
 
             let header_fill = options.table_header_fill(ui);
             let striped = options.table_striped;
+
             // Where the header row ends, if the table has a header fill
             let mut header_bottom = None;
             let mut header_slot = None;
@@ -1209,6 +1227,7 @@ impl CommonMarkViewerInternal {
                                     self.is_strong_table_head = true;
                                     self.text_style.strong = true;
                                 }
+
                                 for col in header {
                                     ui.horizontal(|ui| {
                                         for (e, src_span) in col {
@@ -1216,6 +1235,7 @@ impl CommonMarkViewerInternal {
                                         }
                                     });
                                 }
+
                                 if self.is_strong_table_head {
                                     self.is_strong_table_head = false;
                                     self.text_style.strong = false;
@@ -1350,6 +1370,7 @@ impl CommonMarkViewerInternal {
             }
             pulldown_cmark::Event::TaskListMarker(mut checkbox) => {
                 self.line.content(ui);
+
                 if options.mutable {
                     if ui
                         .add(egui::Checkbox::without_text(&mut checkbox))
@@ -1512,6 +1533,7 @@ impl CommonMarkViewerInternal {
                 if self.line.is_document_start {
                     newline(ui);
                 }
+
                 self.line.start_block(ui);
                 self.text_style.heading = Some(match level {
                     HeadingLevel::H1 => 0,
@@ -1545,6 +1567,7 @@ impl CommonMarkViewerInternal {
                         });
                     }
                 }
+
                 self.line.start_block(ui);
             }
 
@@ -1567,6 +1590,7 @@ impl CommonMarkViewerInternal {
 
             pulldown_cmark::Tag::Item => {
                 self.is_list_item = true;
+
                 // Items of a loose list are a gap apart, also after a nested list.
                 // Items of a tight list are a fraction of a row apart, as on GitHub.
                 if self.list.is_loose() {
@@ -1578,6 +1602,7 @@ impl CommonMarkViewerInternal {
                 } else {
                     self.line.start_block(ui);
                 }
+
                 self.list.start_item(ui, options);
                 self.line.added_widget();
             }
@@ -1589,6 +1614,7 @@ impl CommonMarkViewerInternal {
                     .saved_should_end_newline
                     .push(self.line.should_end_newline);
                 self.line.should_end_newline = false;
+
                 // The marker is not counted as content, so that the paragraph that
                 // follows starts on the marker's row.
                 footnote(ui, &note);
@@ -1661,6 +1687,7 @@ impl CommonMarkViewerInternal {
                     self.line.should_end_newline =
                         self.line.saved_should_end_newline.pop().unwrap_or(true);
                     self.line.end_block(ui);
+
                     // Reset all the state and make it ready for the next list that occurs
                     self.list = List::default();
                 }
@@ -1689,6 +1716,7 @@ impl CommonMarkViewerInternal {
             }
             pulldown_cmark::TagEnd::Link => {
                 self.line.content(ui);
+
                 if let Some(link) = self.link.take() {
                     let (scrolled, match_ys) = link.end(
                         ui,
@@ -1706,6 +1734,7 @@ impl CommonMarkViewerInternal {
             }
             pulldown_cmark::TagEnd::Image => {
                 self.line.content(ui);
+
                 if let Some(image) = self.image.take() {
                     let (height, scrolled, match_ys) = image.end(
                         ui,
@@ -1832,12 +1861,14 @@ fn table_row_fill(
     if row == 0 {
         return None;
     }
+
     let striped_parity = usize::from(header_fill.is_none());
     (striped && row % 2 == striped_parity).then(|| style.visuals.grid_stripe_fill())
 }
 
 fn apply_pending_scroll_delta(vc: &mut ViewerCache, ui: &Ui) {
     let delta = std::mem::replace(&mut vc.pending_scroll_delta, egui::Vec2::ZERO);
+
     if delta != egui::Vec2::ZERO {
         ui.scroll_with_delta(delta);
     }

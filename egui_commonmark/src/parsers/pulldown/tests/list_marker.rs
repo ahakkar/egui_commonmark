@@ -26,6 +26,7 @@ fn render(markdown: &str, style: impl Fn(&mut egui::Style)) -> Frame {
     ctx.all_styles_mut(style);
     let mut cache = CommonMarkCache::default();
     let mut frame = Frame::default();
+
     // The first pass only measures tables
     for _ in 0..2 {
         let input = egui::RawInput {
@@ -42,6 +43,7 @@ fn render(markdown: &str, style: impl Fn(&mut egui::Style)) -> Frame {
             .for_each(|s| collect(&s.shape, &mut frame));
         output.drop_without_applying_deltas();
     }
+
     frame
 }
 
@@ -128,11 +130,13 @@ const BULLET_TOLERANCE: f32 = 1.5;
 #[track_caller]
 fn assert_bullets_level(frame: &Frame, items: &[(bool, &[&str])]) {
     assert_eq!(frame.bullets.len(), items.len(), "the number of bullets");
+
     for (&(centre, filled), &(should_fill, texts)) in frame.bullets.iter().zip(items) {
         assert_eq!(
             filled, should_fill,
             "whether the bullet of {texts:?} is filled"
         );
+
         for &t in texts {
             let middle = lowercase_middle(text(frame, t));
             assert!(
@@ -202,6 +206,7 @@ fn definition_text_stays_on_one_baseline() {
         let frame = render("Term\n: Plain *emph* tail\n", style);
         println!("{name}");
         let plain = baseline(text(&frame, "Plain "));
+
         for t in ["emph", " tail"] {
             assert_within_a_pixel(
                 baseline(text(&frame, t)),

@@ -302,6 +302,7 @@ fn copy_button(ui: &mut Ui, copied: bool) -> egui::Response {
         let stroke = ui.style().interact(&response).fg_stroke;
         let icon = rect.shrink(size * 0.15);
         let painter = ui.painter();
+
         if copied {
             let point = |x: f32, y: f32| icon.lerp_inside(egui::vec2(x, y));
             painter.line(
@@ -318,6 +319,7 @@ fn copy_button(ui: &mut Ui, copied: bool) -> egui::Response {
                 Vec2::splat(side),
             );
             painter.rect_stroke(back, radius, stroke, egui::StrokeKind::Middle);
+
             // Fill the front square to hide the part of the back square under it
             painter.rect(
                 front,

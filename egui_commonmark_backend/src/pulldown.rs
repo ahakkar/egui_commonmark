@@ -402,17 +402,21 @@ pub fn delayed_events_block_quote<'e>(
 ) -> Vec<(pulldown_cmark::Event<'e>, Range<usize>)> {
     let mut depth = 1usize;
     let mut total_events = Vec::new();
+
     for (_, event) in events {
         match &event.0 {
             pulldown_cmark::Event::Start(pulldown_cmark::Tag::BlockQuote(_)) => depth += 1,
             pulldown_cmark::Event::End(pulldown_cmark::TagEnd::BlockQuote(_)) => depth -= 1,
             _ => {}
         }
+
         total_events.push(event);
+
         if depth == 0 {
             break;
         }
     }
+
     total_events
 }
 

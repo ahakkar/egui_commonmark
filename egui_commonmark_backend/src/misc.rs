@@ -278,6 +278,7 @@ impl Style {
 
         if strong {
             text = text.strong();
+
             if let Some(family) = strong_family
                 && !self.code
             {

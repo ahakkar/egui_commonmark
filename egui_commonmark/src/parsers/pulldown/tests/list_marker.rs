@@ -73,6 +73,7 @@ fn fonts_with_line_gap() -> egui::FontDefinitions {
     let mut font = data.bytes().to_vec();
 
     let units_per_em = f32::from(read_u16(&font, table(&font, b"head") + 18));
+
     // The line gap in the `hhea` table and the one in the `OS/2` table, whichever of
     // them the font uses, each after the table's ascender and descender
     for (tag, ascender) in [(b"hhea", 4), (b"OS/2", 68)] {
@@ -116,6 +117,7 @@ fn render(markdown: &str, case: Case) -> Frame {
             egui::TextStyle::Body,
             egui::FontId::proportional(case.body_size),
         );
+
         if case.tall_rows {
             style.spacing.interact_size.y = 10.0;
         }
@@ -249,11 +251,13 @@ fn after_taller_code(frame: &Frame, t: &str) -> bool {
     fn font_height(shape: &TextShape) -> f32 {
         shape.galley.rows[0].row.glyphs[0].font_height
     }
+
     /// Where the text starts. A label in a wrapping layout starts at the left of the
     /// `Ui`, with a leading space up to where the row was.
     fn left(shape: &TextShape) -> f32 {
         shape.pos.x + shape.galley.rows[0].rect_without_leading_space().left()
     }
+
     let shape = text(frame, t);
     frame.texts.iter().any(|code| {
         code.galley.text() == "code"
@@ -269,11 +273,14 @@ fn after_taller_code(frame: &Frame, t: &str) -> bool {
 #[track_caller]
 fn assert_bullets_level(frame: &Frame, items: &[(bool, &str)]) {
     assert_eq!(frame.bullets.len(), items.len(), "the number of bullets");
+
     for (&(centre, filled), &(should_fill, t)) in frame.bullets.iter().zip(items) {
         assert_eq!(filled, should_fill, "whether the bullet of {t:?} is filled");
+
         if after_taller_code(frame, t) {
             continue;
         }
+
         let middle = lowercase_middle(text(frame, t));
         assert_within(
             centre.y,
@@ -293,10 +300,12 @@ fn assert_checkboxes_on_baseline(frame: &Frame, items: &[&str]) {
         items.len(),
         "the number of checkboxes"
     );
+
     for (checkbox, &t) in frame.checkboxes.iter().zip(items) {
         if after_taller_code(frame, t) {
             continue;
         }
+
         assert_within(
             checkbox.bottom(),
             baseline(text(frame, t)),
@@ -357,6 +366,7 @@ fn task_list_checkboxes_sit_on_the_baseline() {
     for case in cases() {
         for mutable in [false, true] {
             let case = Case { mutable, ..case };
+
             for markdown in [TIGHT_TASKS, LOOSE_TASKS] {
                 println!("{case:?}\n{markdown}");
                 let frame = render(markdown, case);
@@ -385,6 +395,7 @@ fn only_taller_code_is_left_out() {
         mutable: false,
     };
     assert!(after_taller_code(&render(TIGHT, case), " Beta box"));
+
     for case in cases().filter(|c| c.line_gap || c.body_size != 12.5) {
         println!("{case:?}");
         assert!(!after_taller_code(&render(TIGHT, case), " Beta box"));

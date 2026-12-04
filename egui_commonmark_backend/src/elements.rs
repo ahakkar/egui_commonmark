@@ -71,6 +71,7 @@ fn body_text_metrics(ui: &Ui) -> BodyTextMetrics {
     job.first_row_min_height = height_body(ui);
     let galley = ui.fonts_mut(|f| f.layout_job(job));
     let row = galley.rows.first();
+
     match row.and_then(|row| Some((row, row.row.glyphs.first()?))) {
         Some((row, glyph)) => {
             let baseline = row.pos.y + glyph.pos.y;
@@ -103,6 +104,7 @@ pub fn bullet_point_at_text(ui: &mut Ui, filled: bool) {
     );
     let radius = rect.height() / 6.0;
     let color = ui.visuals().strong_text_color();
+
     if filled {
         ui.painter().circle_filled(centre, radius, color);
     } else {
@@ -127,6 +129,7 @@ pub fn task_list_checkbox(
 ) -> egui::Response {
     let spacing = ui.spacing();
     let icon_width = spacing.icon_width;
+
     // The size of `egui::Checkbox` and `ImmutableCheckbox` without text
     let size = Vec2::splat(spacing.interact_size.y).at_least(egui::vec2(icon_width, icon_width));
     let (slot, _) = ui.allocate_exact_size(egui::vec2(size.x, height_body(ui)), Sense::hover());

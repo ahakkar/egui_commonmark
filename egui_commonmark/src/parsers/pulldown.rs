@@ -1357,6 +1357,7 @@ impl CommonMarkViewerInternal {
                         ui.add(ImmutableCheckbox::without_text(&mut checkbox))
                     }
                 });
+
                 if options.mutable && response.clicked() {
                     self.checkbox_events.push(CheckboxClickEvent {
                         checked: checkbox,

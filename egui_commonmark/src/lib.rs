@@ -246,10 +246,11 @@ impl<'f> CommonMarkViewer<'f> {
     /// Strong text is still drawn with [`egui::RichText::strong`] as well. Strong
     /// inline code keeps its monospace family.
     ///
-    /// The family must be registered with fonts that cover the text, including any
-    /// fallback fonts such as emoji: egui panics on a glyph that no font of the
-    /// family has. The app is also responsible for the font's metrics, such as its
-    /// line gap; the viewer only sets the family.
+    /// Register the family with fonts that cover the text, including fallback fonts
+    /// such as emoji. egui draws a character that no font of the family has as a
+    /// box, or panics if the app chose [`egui::MissingGlyphPolicy::Panic`]. The app
+    /// is also responsible for the font's metrics, such as its line gap; the viewer
+    /// only sets the family.
     ///
     /// Only affects the runtime parser, not the `egui_commonmark_macros` macros.
     pub fn strong_font_family(mut self, family: egui::FontFamily) -> Self {

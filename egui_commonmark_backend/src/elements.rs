@@ -46,6 +46,105 @@ pub fn bullet_point_hollow(ui: &mut Ui) {
     );
 }
 
+/// Where the body font puts its text in a row of body text, measured from the top of
+/// the row
+struct BodyTextMetrics {
+    baseline: f32,
+    /// The middle of the lowercase letters
+    lowercase_middle: f32,
+}
+
+/// Measures the body font from the ink of an `x` in a galley of the font, as egui has
+/// no x-height metric. The `x` is laid out as a label lays out its text at the start
+/// of a row of body text in a wrapping layout with centred rows, since egui centres
+/// the text in the row and rounds where its glyphs go to pixels.
+fn body_text_metrics(ui: &Ui) -> BodyTextMetrics {
+    let format = egui::TextFormat {
+        font_id: TextStyle::Body.resolve(ui.style()),
+        valign: ui
+            .style()
+            .override_text_valign
+            .unwrap_or(egui::Align::Center),
+        ..Default::default()
+    };
+    let mut job = egui::text::LayoutJob::single_section("x".to_owned(), format);
+    job.first_row_min_height = height_body(ui);
+    let galley = ui.fonts_mut(|f| f.layout_job(job));
+    let row = galley.rows.first();
+    match row.and_then(|row| Some((row, row.row.glyphs.first()?))) {
+        Some((row, glyph)) => {
+            let baseline = row.pos.y + glyph.pos.y;
+            let ink = glyph.uv_rect;
+            BodyTextMetrics {
+                baseline,
+                lowercase_middle: baseline + ink.offset.y + ink.size.y / 2.0,
+            }
+        }
+        None => {
+            let height = height_body(ui);
+            BodyTextMetrics {
+                baseline: height,
+                lowercase_middle: height / 2.0,
+            }
+        }
+    }
+}
+
+/// Like [`bullet_point`] and [`bullet_point_hollow`], but the bullet is centred on the
+/// middle of the lowercase letters of body text that starts at the top of its row
+pub fn bullet_point_at_text(ui: &mut Ui, filled: bool) {
+    let (rect, _) = ui.allocate_exact_size(
+        egui::vec2(width_body_space(ui) * 4.0, height_body(ui)),
+        Sense::hover(),
+    );
+    let centre = egui::pos2(
+        rect.center().x,
+        rect.top() + body_text_metrics(ui).lowercase_middle,
+    );
+    let radius = rect.height() / 6.0;
+    let color = ui.visuals().strong_text_color();
+    if filled {
+        ui.painter().circle_filled(centre, radius, color);
+    } else {
+        ui.painter().circle(
+            centre,
+            radius,
+            egui::Color32::TRANSPARENT,
+            egui::Stroke::new(0.6, color),
+        );
+    }
+}
+
+/// Adds the checkbox of a task list item, as `add_checkbox` adds it, with the bottom
+/// edge of its box on the baseline of body text that starts at the top of its row.
+///
+/// The checkbox takes the width it would take on its own and a row of body text, so
+/// the text next to it stays where it is. `add_checkbox` gets a `Ui` the size of the
+/// checkbox, which isn't allocated in `ui`.
+pub fn task_list_checkbox(
+    ui: &mut Ui,
+    add_checkbox: impl FnOnce(&mut Ui) -> egui::Response,
+) -> egui::Response {
+    let spacing = ui.spacing();
+    let icon_width = spacing.icon_width;
+    // The size of `egui::Checkbox` and `ImmutableCheckbox` without text
+    let size = Vec2::splat(spacing.interact_size.y).at_least(egui::vec2(icon_width, icon_width));
+    let (slot, _) = ui.allocate_exact_size(egui::vec2(size.x, height_body(ui)), Sense::hover());
+
+    // Both centre the box in the widget
+    let baseline = slot.top() + body_text_metrics(ui).baseline;
+    let rect = Rect::from_center_size(
+        egui::pos2(slot.center().x, baseline - icon_width / 2.0),
+        size,
+    );
+    let mut child = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(rect)
+            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+    );
+    add_checkbox(&mut child)
+}
+
 pub fn number_point(ui: &mut Ui, number: &str) {
     let (rect, _) = ui.allocate_exact_size(
         egui::vec2(width_body_space(ui) * 4.0, height_body(ui)),

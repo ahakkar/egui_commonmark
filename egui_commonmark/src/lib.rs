@@ -626,10 +626,8 @@ impl List {
             if let Some(number) = &mut item.current_number {
                 number_point(ui, &number.to_string());
                 *number += 1;
-            } else if len > 1 {
-                bullet_point_hollow(ui);
             } else {
-                bullet_point(ui);
+                bullet_point_at_text(ui, len == 1);
             }
         } else {
             // The list stack is empty.  This can happen in the viewport-cache
@@ -638,7 +636,7 @@ impl List {
             // Synthesise a top-level unordered list level so the item renders
             // reasonably rather than panicking.
             self.start_level_without_number();
-            bullet_point(ui);
+            bullet_point_at_text(ui, true);
         }
 
         ui.add_space(4.0);

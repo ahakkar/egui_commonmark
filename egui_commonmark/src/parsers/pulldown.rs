@@ -1149,7 +1149,17 @@ impl CommonMarkViewerInternal {
             #[cfg(feature = "regex")]
             let scratch_start = self.search_match_ys_scratch.len();
 
-            egui::Frame::group(ui.style()).show(ui, |ui| {
+            let header_fill = options.table_header_fill(ui);
+            let striped = options.table_striped;
+            // Where the header row ends, if the table has a header fill
+            let mut header_bottom = None;
+            let mut header_slot = None;
+
+            let frame = egui::Frame::group(ui.style());
+            let frame_response = frame.show(ui, |ui| {
+                // Reserved before the content, so that the header fill is under it
+                header_slot = header_fill.map(|_| ui.painter().add(egui::Shape::Noop));
+
                 let Table { header, rows } = parse_table(events);
 
                 // A floating scroll bar is drawn on top of the content, so leave room for
@@ -1160,17 +1170,16 @@ impl CommonMarkViewerInternal {
                         ui.spacing().scroll.bar_width as i8;
                 }
 
-                let header_fill = options.table_header_fill(ui);
-                let striped = options.table_striped;
+                let cell_margin = table_cell_margin(egui::vec2(
+                    options.table_column_spacing,
+                    ui.spacing().item_spacing.y,
+                ));
 
                 egui::ScrollArea::horizontal()
                     .id_salt(id.with("_hscroll"))
                     .show(ui, |ui| {
                         egui::Grid::new(id)
-                            .spacing(egui::vec2(
-                                options.table_column_spacing,
-                                ui.spacing().item_spacing.y,
-                            ))
+                            .cell_margin(cell_margin)
                             .with_row_color(move |row, style| {
                                 table_row_fill(row, header_fill, striped, style)
                             })
@@ -1196,6 +1205,13 @@ impl CommonMarkViewerInternal {
 
                                 ui.end_row();
 
+                                // The cursor is now where the cell margins of the
+                                // header and the first body row meet.
+                                let cursor = ui.cursor().min.y;
+                                let cells_end = cursor - f32::from(cell_margin.bottom);
+                                let next_row = cursor + f32::from(cell_margin.top);
+                                header_bottom = Some(0.5 * (cells_end + next_row));
+
                                 for row in rows {
                                     for col in row {
                                         ui.horizontal(|ui| {
@@ -1212,6 +1228,15 @@ impl CommonMarkViewerInternal {
                             });
                     });
             });
+
+            if let (Some(fill), Some(slot), Some(bottom)) =
+                (header_fill, header_slot, header_bottom)
+            {
+                ui.painter().set(
+                    slot,
+                    table_header_shape(&frame, frame_response.response.rect, bottom, fill),
+                );
+            }
 
             // If the active-match scroll was satisfied inside the table, the
             // `scroll_to_rect` call from `event_text()` was intercepted by the
@@ -1734,9 +1759,50 @@ impl CommonMarkViewerInternal {
     }
 }
 
+/// The space around the contents of a table cell: half of `spacing` on each side,
+/// with the odd pixel of an odd spacing after the contents, as
+/// [`egui::Grid::spacing`] splits it.
+// `Margin` holds `i8`s. `as` saturates, so a margin over 127 px becomes 127 px, as
+// in egui.
+#[allow(clippy::cast_possible_truncation)]
+fn table_cell_margin(spacing: egui::Vec2) -> egui::Margin {
+    let spacing = spacing.round();
+    let half = (0.5 * spacing).floor();
+    egui::Margin {
+        left: half.x as i8,
+        right: (spacing.x - half.x) as i8,
+        top: half.y as i8,
+        bottom: (spacing.y - half.y) as i8,
+    }
+}
+
+/// The header fill of a table in `frame`, whose rect is `frame_rect`: inside the
+/// frame's stroke, from its top down to `bottom`. Only the top corners are rounded,
+/// to fit inside the frame's own corners.
+fn table_header_shape(
+    frame: &egui::Frame,
+    frame_rect: egui::Rect,
+    bottom: f32,
+    fill: egui::Color32,
+) -> egui::Shape {
+    let stroke = frame.stroke.width;
+    let inside = frame_rect.shrink(stroke);
+    let rect = egui::Rect::from_min_max(inside.min, egui::pos2(inside.max.x, bottom));
+    let radius = |r: u8| (f32::from(r) - stroke).max(0.0);
+    let corner_radius = egui::epaint::CornerRadiusF32 {
+        nw: radius(frame.corner_radius.nw),
+        ne: radius(frame.corner_radius.ne),
+        sw: 0.0,
+        se: 0.0,
+    };
+    egui::Shape::rect_filled(rect, corner_radius, fill)
+}
+
 /// The fill of row `row` of a table's grid, where row 0 is the header.
 ///
-/// Without a header fill, the stripes are on the odd rows, as with
+/// The header fill isn't painted by the grid, but by [`table_header_shape`], so
+/// that it reaches the table's border. `header_fill` only moves the stripes:
+/// without a header fill, they are on the odd rows, as with
 /// [`egui::Grid::striped`]. With one, they are on the even body rows, so that the
 /// first stripe doesn't touch the header, as on GitHub.
 fn table_row_fill(
@@ -1746,7 +1812,7 @@ fn table_row_fill(
     style: &egui::Style,
 ) -> Option<egui::Color32> {
     if row == 0 {
-        return header_fill;
+        return None;
     }
     let striped_parity = usize::from(header_fill.is_none());
     (striped && row % 2 == striped_parity).then(|| style.visuals.grid_stripe_fill())

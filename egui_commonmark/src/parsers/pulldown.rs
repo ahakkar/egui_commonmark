@@ -921,7 +921,10 @@ impl CommonMarkViewerInternal {
             let mut collected_events = delayed_events(events, |tag| {
                 matches!(tag, pulldown_cmark::TagEnd::BlockQuote(_))
             });
-            self.line.try_insert_start(ui);
+            // A block quote always needs a line of its own, also inside a list item.
+            if !self.line.should_not_start_newline_forced {
+                newline(ui);
+            }
 
             // Currently the blockquotes are made in such a way that they need a newline at the end
             // and the start so when this is the first element in the markdown the newline must be
@@ -1033,7 +1036,9 @@ impl CommonMarkViewerInternal {
                 self.line.should_end_newline_forced = false;
             }
 
-            self.line.try_insert_end(ui);
+            if self.line.should_end_newline_forced {
+                newline(ui);
+            }
             self.is_blockquote = false;
         }
     }
@@ -1048,7 +1053,10 @@ impl CommonMarkViewerInternal {
         max_width: f32,
     ) {
         if self.is_table {
-            self.line.try_insert_start(ui);
+            // A table always needs a line of its own, also inside a list item.
+            if !self.line.should_not_start_newline_forced {
+                newline(ui);
+            }
 
             let id = ui.make_persistent_id(("_table", self.curr_table));
             self.curr_table += 1;
@@ -1161,7 +1169,9 @@ impl CommonMarkViewerInternal {
                 self.line.should_end_newline_forced = false;
             }
 
-            self.line.try_insert_end(ui);
+            if self.line.should_end_newline_forced {
+                newline(ui);
+            }
         }
     }
 

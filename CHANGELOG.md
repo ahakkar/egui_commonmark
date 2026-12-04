@@ -1,5 +1,12 @@
 # egui_commonmark changelog
 
+## Unreleased
+
+### Fixed
+
+- Tables and block quotes inside a list item get a line of their own, like code
+  blocks ([#1](https://github.com/ahakkar/egui_commonmark/issues/1)).
+
 ## 0.27.0 - 2026-12-01
 
 ### Added

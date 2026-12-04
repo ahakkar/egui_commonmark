@@ -34,3 +34,20 @@
    let a_rather_long_line = "otherwise this is squeezed into the width left over";
    ```
 2. Text after the block starts on a new line again.
+
+-------------------
+
+1. A table inside a list item gets a line of its own, at full width:
+
+   | Column | Another column with a rather long header |
+   |--------|------------------------------------------|
+   | a      | otherwise this is squeezed into the rest |
+
+2. Text after the table starts on a new line again.
+
+-------------------
+
+1. A block quote inside a list item gets a line of its own, at full width:
+   > A rather long quote that would otherwise be squeezed into the width left over
+   > on the item's line.
+2. Text after the quote starts on a new line again.

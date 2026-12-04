@@ -34,6 +34,9 @@ struct Newline {
     /// where the row ends when the next item starts instead: a newline at the end of
     /// a list item would make the item's `Ui` a row taller.
     should_end_newline: bool,
+    /// `should_end_newline` from before each open outermost list or footnote
+    /// definition, to restore when it ends: false in a block quote.
+    saved_should_end_newline: Vec<bool>,
     /// only false when the widget is the last one.
     should_end_newline_forced: bool,
 }
@@ -45,6 +48,7 @@ impl Default for Newline {
             row_has_content: false,
             wants_gap: false,
             should_end_newline: true,
+            saved_should_end_newline: Vec::new(),
             should_end_newline_forced: true,
         }
     }
@@ -977,13 +981,14 @@ impl CommonMarkViewerInternal {
                 matches!(tag, pulldown_cmark::TagEnd::BlockQuote(_))
             });
             self.line.start_block(ui);
-            // Outside a list a block quote has an empty row above and below its
-            // content. The one below comes from its last block ending its row.
-            let is_padded = !self.list.is_inside_a_list();
             // A heading in the quote is not at the start of the document
             self.line.is_document_start = false;
             // The content starts at the start of a row of the quote's own `Ui`
             self.line.row_has_content = false;
+            // A block in the quote ends its row when the next block starts, as in a
+            // list: if the last block ended its row, the quote's frame would be a row
+            // taller. The row ends after the frame instead.
+            let should_end_newline = std::mem::replace(&mut self.line.should_end_newline, false);
 
             // Capture the source byte range of the first Text event *before*
             // `parse_alerts` deletes it.  This is the position of the alert keyword
@@ -1002,7 +1007,6 @@ impl CommonMarkViewerInternal {
                 let ident_src = identifier_src_range;
 
                 blockquote(ui, alert.accent_color, |ui| {
-                    newline(ui);
                     ui.colored_label(alert.accent_color, alert.icon.to_string());
                     ui.add_space(3.0);
 
@@ -1071,18 +1075,15 @@ impl CommonMarkViewerInternal {
                         ui.colored_label(alert.accent_color, &alert.identifier_rendered);
                     }
 
-                    // The title acts as a block of its own
+                    // The title acts as a block of its own, a gap above the body
                     self.line.row_has_content = true;
-                    self.line.wants_gap = is_padded;
+                    self.line.wants_gap = true;
                     for (event, src_span) in collected_events {
                         self.event(ui, event, src_span, cache, options, max_width);
                     }
                 });
             } else {
                 blockquote(ui, ui.visuals().weak_text_color(), |ui| {
-                    if is_padded {
-                        newline(ui);
-                    }
                     self.text_style.quote = true;
                     for (event, src_span) in collected_events {
                         self.event(ui, event, src_span, cache, options, max_width);
@@ -1091,6 +1092,7 @@ impl CommonMarkViewerInternal {
                 });
             }
 
+            self.line.should_end_newline = should_end_newline;
             if events.peek().is_none() {
                 self.line.should_end_newline_forced = false;
             }
@@ -1461,6 +1463,9 @@ impl CommonMarkViewerInternal {
                 // The items of a nested list start in `Tag::Item`
                 if !self.list.is_inside_a_list() {
                     self.line.start_block(ui);
+                    self.line
+                        .saved_should_end_newline
+                        .push(self.line.should_end_newline);
                 }
 
                 if let Some(number) = point {
@@ -1491,6 +1496,9 @@ impl CommonMarkViewerInternal {
             pulldown_cmark::Tag::FootnoteDefinition(note) => {
                 self.line.start_block(ui);
 
+                self.line
+                    .saved_should_end_newline
+                    .push(self.line.should_end_newline);
                 self.line.should_end_newline = false;
                 // The marker is not counted as content, so that the paragraph that
                 // follows starts on the marker's row.
@@ -1561,7 +1569,8 @@ impl CommonMarkViewerInternal {
                 self.list.end_level();
 
                 if !self.list.is_inside_a_list() {
-                    self.line.should_end_newline = true;
+                    self.line.should_end_newline =
+                        self.line.saved_should_end_newline.pop().unwrap_or(true);
                     self.line.end_block(ui);
                     // Reset all the state and make it ready for the next list that occurs
                     self.list = List::default();
@@ -1569,7 +1578,8 @@ impl CommonMarkViewerInternal {
             }
             pulldown_cmark::TagEnd::Item => {}
             pulldown_cmark::TagEnd::FootnoteDefinition => {
-                self.line.should_end_newline = true;
+                self.line.should_end_newline =
+                    self.line.saved_should_end_newline.pop().unwrap_or(true);
                 self.line.end_block(ui);
             }
             pulldown_cmark::TagEnd::Table => {}
@@ -1972,7 +1982,7 @@ mod spacing_tests {
             let input = egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
-                    egui::vec2(800.0, 2000.0),
+                    egui::vec2(800.0, 20000.0),
                 )),
                 ..Default::default()
             };
@@ -2160,6 +2170,203 @@ mod spacing_tests {
                 space(&default, "Three", "After"),
             );
         }
+    }
+
+    /// The bars of the block quotes in `markdown`, as rendered.
+    fn quote_bars(markdown: &str) -> Vec<egui::Rect> {
+        fn collect(shape: &egui::Shape, out: &mut Vec<egui::Rect>) {
+            match shape {
+                egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| collect(s, out)),
+                egui::Shape::LineSegment { points, .. } => {
+                    out.push(egui::Rect::from_two_pos(points[0], points[1]));
+                }
+                _ => {}
+            }
+        }
+
+        let ctx = egui::Context::default();
+        ctx.set_fonts(egui::FontDefinitions::default());
+        let mut cache = CommonMarkCache::default();
+        let output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            CommonMarkViewer::new().show(ui, &mut cache, markdown);
+        });
+        let mut bars = Vec::new();
+        output
+            .shapes
+            .iter()
+            .for_each(|s| collect(&s.shape, &mut bars));
+        output.drop_without_applying_deltas();
+        bars
+    }
+
+    #[test]
+    fn top_level_block_quotes_are_a_gap_from_the_blocks_around_them() {
+        let gap = paragraph_gap();
+        let doc = layout("Before\n\n> Quote\n\nAfter\n\n> First quote\n\n> Second quote\n\nEnd\n");
+        assert_close(space(&doc, "Before", "Quote"), gap);
+        assert_close(space(&doc, "Quote", "After"), gap);
+        assert_close(space(&doc, "After", "First quote"), gap);
+        assert_close(space(&doc, "First quote", "Second quote"), gap);
+        assert_close(space(&doc, "Second quote", "End"), gap);
+    }
+
+    #[test]
+    fn top_level_alerts_are_a_gap_from_the_blocks_around_them() {
+        let gap = paragraph_gap();
+        let doc = layout("Before\n\n> [!NOTE]\n> Body\n\nAfter\n\n> [!TIP]\n> Tip body\n");
+        assert_close(space(&doc, "Before", "Note"), gap);
+        assert_close(space(&doc, "Note", "Body"), gap);
+        assert_close(space(&doc, "Body", "After"), gap);
+        assert_close(space(&doc, "After", "Tip"), gap);
+        assert_close(space(&doc, "Tip", "Tip body"), gap);
+    }
+
+    #[test]
+    fn alerts_in_list_items_have_a_gap_below_the_title() {
+        let gap = paragraph_gap();
+        let list = layout("- Item\n\n  > [!NOTE]\n  > Body\n- Next\n");
+        assert_close(space(&list, "Item", "Note"), gap);
+        assert_close(space(&list, "Note", "Body"), gap);
+        assert_close(space(&list, "Body", "Next"), gap);
+    }
+
+    #[test]
+    fn blocks_in_top_level_block_quote_are_a_gap_apart() {
+        let gap = paragraph_gap();
+        let doc = layout("> One\n>\n> Two\n>\n> - a\n> - b\n>\n> Three\n\nAfter\n");
+        assert_close(space(&doc, "One", "Two"), gap);
+        assert_close(space(&doc, "Two", "a"), gap);
+        assert_close(space(&doc, "b", "Three"), gap);
+        assert_close(space(&doc, "Three", "After"), gap);
+    }
+
+    #[test]
+    fn nested_block_quotes_are_a_gap_from_the_blocks_around_them() {
+        let gap = paragraph_gap();
+        let doc = layout(
+            "Before\n\n> > Inner\n\nMiddle\n\n> Outer\n>\n> > Nested\n>\n> Outer two\n\nAfter\n",
+        );
+        assert_close(space(&doc, "Before", "Inner"), gap);
+        assert_close(space(&doc, "Inner", "Middle"), gap);
+        assert_close(space(&doc, "Middle", "Outer"), gap);
+        assert_close(space(&doc, "Outer", "Nested"), gap);
+        assert_close(space(&doc, "Nested", "Outer two"), gap);
+        assert_close(space(&doc, "Outer two", "After"), gap);
+    }
+
+    #[test]
+    fn last_block_in_top_level_block_quote_is_spaced_as_at_top_level() {
+        for block in [
+            "```\nBlock\n```",
+            "# Block",
+            "Block\n\n---",
+            "Text[^1]\n\n[^1]: Block",
+        ] {
+            let quoted: String = block.lines().map(|l| format!("> {l}\n")).collect();
+            let top = layout(&format!("{block}\n\nAfter\n"));
+            let quote = layout(&format!("{quoted}\nAfter\n"));
+            let bottom = |doc: &[(String, egui::Rect)]| {
+                doc.iter()
+                    .filter(|(t, _)| t != "After")
+                    .map(|(_, r)| r.bottom())
+                    .fold(f32::MIN, f32::max)
+            };
+            assert_close(
+                rect(&quote, "After").top() - bottom(&quote),
+                rect(&top, "After").top() - bottom(&top),
+            );
+        }
+    }
+
+    #[test]
+    fn block_quote_at_the_start_of_the_document_starts_at_the_top() {
+        let paragraph = layout("Text\n");
+        let quote = layout("> Text\n");
+        assert_close(rect(&quote, "Text").top(), rect(&paragraph, "Text").top());
+    }
+
+    #[test]
+    fn block_quote_bar_covers_its_text() {
+        for (markdown, first, last) in [
+            ("Before\n\n> One\n>\n> Two\n\nAfter\n", "One", "Two"),
+            ("> One\n", "One", "One"),
+            ("> [!NOTE]\n> Body\n", "Note", "Body"),
+        ] {
+            let doc = layout(markdown);
+            let bars = quote_bars(markdown);
+            assert_eq!(bars.len(), 1, "{markdown:?}");
+            assert_close(bars[0].top(), rect(&doc, first).top());
+            assert_close(bars[0].bottom(), rect(&doc, last).bottom());
+        }
+    }
+
+    #[test]
+    fn viewport_cache_renders_block_quotes_as_a_full_render_does() {
+        use crate::CommonMarkScrollOptions;
+        use egui_commonmark_backend::misc::viewer_cache;
+
+        let mut doc = String::new();
+        for i in 0..60 {
+            doc += &format!("Before {i}\n\n> Quote {i}\n\nAfter {i}\n\n> [!NOTE]\n> Alert {i}\n\n");
+        }
+
+        // The numbered texts on the screen, scrolled 5000 px down, with and without
+        // the viewport cache
+        let scrolled = |use_viewport_cache: bool| {
+            let id = egui::Id::unique("viewport_cache_quotes");
+            let ctx = egui::Context::default();
+            ctx.set_fonts(egui::FontDefinitions::default());
+            ctx.all_styles_mut(|s| s.scroll_animation = egui::style::ScrollAnimation::none());
+            let mut cache = CommonMarkCache::default();
+            let mut texts = Vec::new();
+            // The first frame renders the whole document and records its split points
+            for frame in 0..4 {
+                if frame == 1 {
+                    viewer_cache(&mut cache, &id).set_scroll_delta(egui::vec2(0.0, -5000.0));
+                }
+                let input = egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(800.0, 600.0),
+                    )),
+                    ..Default::default()
+                };
+                let output = ctx.run_ui(input, |ui| {
+                    CommonMarkViewer::new().show_scrollable(
+                        id,
+                        ui,
+                        &mut cache,
+                        &CommonMarkScrollOptions::default().viewport_cache(use_viewport_cache),
+                        &doc,
+                    );
+                });
+                texts.clear();
+                for s in &output.shapes {
+                    if let egui::Shape::Text(t) = &s.shape
+                        && t.galley.text().contains(char::is_numeric)
+                    {
+                        let rect = t.galley.rect.translate(t.pos.to_vec2());
+                        texts.push((t.galley.text().to_owned(), rect));
+                    }
+                }
+                output.drop_without_applying_deltas();
+            }
+            texts
+        };
+
+        let full = scrolled(false);
+        let viewport = scrolled(true);
+        assert!(
+            full.iter().all(|(t, _)| t != "Before 0"),
+            "not scrolled past the first block"
+        );
+        let mut compared = 0;
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
+        for (text, rect_in_full) in full.iter().filter(|(_, r)| screen.contains_rect(*r)) {
+            assert_close(rect(&viewport, text).top(), rect_in_full.top());
+            compared += 1;
+        }
+        assert!(compared > 10, "only {compared} texts were compared");
     }
 
     #[test]

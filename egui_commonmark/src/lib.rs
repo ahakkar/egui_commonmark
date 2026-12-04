@@ -482,43 +482,47 @@ impl<'f> CommonMarkViewer<'f> {
 
 pub(crate) struct ListLevel {
     current_number: Option<u64>,
+    /// Whether the text of the items is in paragraphs
+    is_loose: bool,
 }
 
 #[derive(Default)]
 pub(crate) struct List {
     items: Vec<ListLevel>,
-    has_list_begun: bool,
 }
 
 impl List {
     pub fn start_level_with_number(&mut self, start_number: u64) {
         self.items.push(ListLevel {
             current_number: Some(start_number),
+            is_loose: false,
         });
     }
 
     pub fn start_level_without_number(&mut self) {
         self.items.push(ListLevel {
             current_number: None,
+            is_loose: false,
         });
+    }
+
+    /// Marks the current level as a loose list
+    pub fn set_loose(&mut self) {
+        if let Some(level) = self.items.last_mut() {
+            level.is_loose = true;
+        }
+    }
+
+    pub fn is_loose(&self) -> bool {
+        self.items.last().is_some_and(|level| level.is_loose)
     }
 
     pub fn is_inside_a_list(&self) -> bool {
         !self.items.is_empty()
     }
 
-    pub fn is_last_level(&self) -> bool {
-        self.items.len() == 1
-    }
-
+    /// Draws the bullet or number of an item. The caller starts the item's row.
     pub fn start_item(&mut self, ui: &mut egui::Ui, options: &CommonMarkOptions) {
-        // To ensure that newlines are only inserted within the list and not before it
-        if self.has_list_begun {
-            newline(ui);
-        } else {
-            self.has_list_begun = true;
-        }
-
         let len = self.items.len();
         if let Some(item) = self.items.last_mut() {
             ui.label(" ".repeat((len - 1) * options.indentation_spaces));
@@ -544,11 +548,7 @@ impl List {
         ui.add_space(4.0);
     }
 
-    pub fn end_level(&mut self, ui: &mut egui::Ui, insert_newline: bool) {
+    pub fn end_level(&mut self) {
         self.items.pop();
-
-        if self.items.is_empty() && insert_newline {
-            newline(ui);
-        }
     }
 }

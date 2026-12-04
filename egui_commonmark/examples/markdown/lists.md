@@ -51,3 +51,20 @@
    > A rather long quote that would otherwise be squeezed into the width left over
    > on the item's line.
 2. Text after the quote starts on a new line again.
+
+-------------------
+
+- **Ends with a block**: start at the statement and keep moving to its last child.
+
+  | Statement | Ends with a block |
+  |---|---|
+  | `if … { … } else { … }` | yes |
+  | `let v = vec![ … ];` | no, macro |
+
+The rules only compare siblings in the same block.
+
+- **Read aloud:** [§171.30] [§171.31]
+  > The assault upon the North Gate was furious …
+
+  > Catching a breather just past the fighting, …
+- **Do:** the farms are a main food source, …

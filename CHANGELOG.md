@@ -6,6 +6,13 @@
 
 - Tables and block quotes inside a list item get a line of their own, like code
   blocks ([#1](https://github.com/ahakkar/egui_commonmark/issues/1)).
+- Blocks inside list items are spaced as GitHub does: a table, block quote or code
+  block is a gap below the text of a loose list item and right below the text of a
+  tight one, gaps no longer stack after a block at the end of an item, and items of
+  a loose list are a gap apart
+  ([#3](https://github.com/ahakkar/egui_commonmark/issues/3)).
+- A table no longer has an empty band below its last row when scroll bars are not
+  floating ([#3](https://github.com/ahakkar/egui_commonmark/issues/3)).
 
 ## 0.27.0 - 2026-12-01
 

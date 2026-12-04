@@ -1762,6 +1762,8 @@ impl CommonMarkViewerInternal {
 /// The space around the contents of a table cell: half of `spacing` on each side,
 /// with the odd pixel of an odd spacing after the contents, as
 /// [`egui::Grid::spacing`] splits it.
+// `Margin` holds `i8`s. `as` saturates, so a margin over 127 px becomes 127 px, as
+// in egui.
 #[allow(clippy::cast_possible_truncation)]
 fn table_cell_margin(spacing: egui::Vec2) -> egui::Margin {
     let spacing = spacing.round();

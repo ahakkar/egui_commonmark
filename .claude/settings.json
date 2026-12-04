@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/.claude/hook/unclump-changed.py",
+            "timeout": 60,
+            "statusMessage": "Inserting blank lines"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -40,6 +40,10 @@
 - Tables, definition lists, list items and nested block quotes inside a block
   quote render as they do outside one. A table in a quote no longer hides the rest
   of the document ([#11](https://github.com/ahakkar/egui_commonmark/issues/11)).
+- A list item's text and the text of a definition after its first inline element
+  start at the top of their row, level with the item's bullet or number, instead
+  of a few pixels lower. The items of a tight list are a body row apart. The macros
+  keep the old layout ([#22](https://github.com/ahakkar/egui_commonmark/issues/22)).
 
 ## 0.27.0 - 2026-12-01
 

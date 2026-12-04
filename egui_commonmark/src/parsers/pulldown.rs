@@ -210,6 +210,24 @@ fn parser_options_extras(
     result
 }
 
+/// Like [`Ui::horizontal_wrapped`], but the first row starts a row of body text tall
+/// instead of `interact_size.y`, the same height as a list item's marker. egui then
+/// puts the content at the top of the row it is in, level with the marker, and lays
+/// its first row of text out in a row of body text.
+fn wrapped_from_row_top<R>(ui: &mut Ui, add_contents: impl FnOnce(&mut Ui) -> R) -> R {
+    let size = egui::vec2(
+        ui.available_size_before_wrap().x,
+        ui.text_style_height(&TextStyle::Body),
+    );
+    let layout = if ui.layout().prefer_right_to_left() {
+        egui::Layout::right_to_left(egui::Align::Center)
+    } else {
+        egui::Layout::left_to_right(egui::Align::Center)
+    }
+    .with_main_wrap(true);
+    ui.allocate_ui_with_layout(size, layout, add_contents).inner
+}
+
 /// Tracks how many full-document renders have been performed for each
 /// `show_scrollable` source, keyed by `split_points_id`. Only compiled in
 /// test builds; used by the perf-regression tests below to assert that the
@@ -906,7 +924,7 @@ impl CommonMarkViewerInternal {
             // The content starts at the start of a row of its own `Ui`
             self.line.row_has_content = false;
             // Required to ensure that the content is aligned with the indentation
-            ui.horizontal_wrapped(|ui| {
+            wrapped_from_row_top(ui, |ui| {
                 while let Some((_, (e, src_span))) = events_iter.next() {
                     self.process_event(
                         ui,
@@ -954,7 +972,7 @@ impl CommonMarkViewerInternal {
             self.line.row_has_content = false;
             // Required to ensure that the content of the list item is aligned with
             // the * or - when wrapping
-            ui.horizontal_wrapped(|ui| {
+            wrapped_from_row_top(ui, |ui| {
                 while let Some((_, (e, src_span))) = events_iter.next() {
                     self.process_event(
                         ui,

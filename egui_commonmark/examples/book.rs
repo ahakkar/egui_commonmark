@@ -38,6 +38,7 @@ impl App {
                         } else if ui.selectable_label(false, &p.name).clicked() {
                             self.curr_tab = Some(i);
                         }
+
                         ui.separator();
                     }
                 });
@@ -88,6 +89,7 @@ fn main() -> eframe::Result {
                     cc.egui_ctx.set_theme(egui::Theme::Dark);
                 }
             }
+
             cc.egui_ctx.global_style_mut(|style| {
                 // Show the url of a hyperlink on hover
                 style.url_in_tooltip = true;

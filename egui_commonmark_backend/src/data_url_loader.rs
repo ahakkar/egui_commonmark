@@ -39,6 +39,7 @@ impl BytesLoader for DataUrlLoader {
         };
 
         let mut cache = self.cache.lock();
+
         if let Some(entry) = cache.get(uri).cloned() {
             match entry {
                 Poll::Ready(Ok(file)) => Ok(BytesPoll::Ready {
@@ -62,6 +63,7 @@ impl BytesLoader for DataUrlLoader {
                 .spawn(move || {
                     // Must unfortunately do the process step again
                     let url = data_url::DataUrl::process(&uri);
+
                     match url {
                         Ok(url) => {
                             let result = url

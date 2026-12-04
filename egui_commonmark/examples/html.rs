@@ -17,6 +17,7 @@ impl eframe::App for App {
         *self.counter.as_ref().borrow_mut() = 0;
 
         let counter = Rc::clone(&self.counter);
+
         let func = move |ui: &mut egui::Ui, html: &str| {
             // For simplicity lets just hide the content regardless of what kind of
             // node it is.

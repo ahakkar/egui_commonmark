@@ -20,6 +20,7 @@ Notice how the destination is not shown on [hover](#prev) unlike with [urls](htt
 "#;
 
         let p = [p1, p2];
+
         if self.cache.get_link_hook("#next").unwrap() {
             self.curr_page = 1;
         } else if self.cache.get_link_hook("#prev").unwrap() {

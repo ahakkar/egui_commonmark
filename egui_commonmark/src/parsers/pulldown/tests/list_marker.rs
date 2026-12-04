@@ -22,21 +22,29 @@ struct Case {
     /// Whether a body row is taller than `interact_size.y`. egui's default
     /// `interact_size.y` is taller than a body row of its default fonts.
     tall_rows: bool,
+    /// Whether the monospace font is 1.3 times the body size, which makes a row of
+    /// inline code taller than a body row. Otherwise it is egui's default size, whose
+    /// row is taller than a body row at egui's default body size only.
+    tall_code: bool,
     /// Whether the markdown is shown with `show_mut`, which makes checkboxes
     /// clickable
     mutable: bool,
 }
 
 /// Each case to render with: egui's default fonts and a font with a line gap, at
-/// several body sizes, with a body row taller and shorter than `interact_size.y`
+/// several body sizes, with a body row taller and shorter than `interact_size.y`, and
+/// with egui's default monospace size and a larger one
 fn cases() -> impl Iterator<Item = Case> {
     [false, true].into_iter().flat_map(|line_gap| {
         [12.5, 16.0, 21.0].into_iter().flat_map(move |body_size| {
-            [false, true].into_iter().map(move |tall_rows| Case {
-                line_gap,
-                body_size,
-                tall_rows,
-                mutable: false,
+            [false, true].into_iter().flat_map(move |tall_rows| {
+                [false, true].into_iter().map(move |tall_code| Case {
+                    line_gap,
+                    body_size,
+                    tall_rows,
+                    tall_code,
+                    mutable: false,
+                })
             })
         })
     })
@@ -117,6 +125,13 @@ fn render(markdown: &str, case: Case) -> Frame {
             egui::TextStyle::Body,
             egui::FontId::proportional(case.body_size),
         );
+
+        if case.tall_code {
+            style.text_styles.insert(
+                egui::TextStyle::Monospace,
+                egui::FontId::monospace(case.body_size * 1.3),
+            );
+        }
 
         if case.tall_rows {
             style.spacing.interact_size.y = 10.0;
@@ -245,30 +260,6 @@ const TASKS: [&str; 4] = [
 /// checkbox's bottom edge from the baseline
 const TOLERANCE: f32 = 0.5;
 
-/// Whether `t` follows inline code in its row whose font's row is taller than that of
-/// `t`, as egui's default monospace font's is at its default sizes. The code then
-/// makes the row taller, and `t` moves down by up to a pixel
-/// ([#25](https://github.com/ahakkar/egui_commonmark/issues/25)).
-fn after_taller_code(frame: &Frame, t: &str) -> bool {
-    fn font_height(shape: &TextShape) -> f32 {
-        shape.galley.rows[0].row.glyphs[0].font_height
-    }
-
-    /// Where the text starts. A label in a wrapping layout starts at the left of the
-    /// `Ui`, with a leading space up to where the row was.
-    fn left(shape: &TextShape) -> f32 {
-        shape.pos.x + shape.galley.rows[0].rect_without_leading_space().left()
-    }
-
-    let shape = text(frame, t);
-    frame.texts.iter().any(|code| {
-        code.galley.text() == "code"
-            && code.pos.y == shape.pos.y
-            && left(code) < left(shape)
-            && font_height(code) > font_height(shape)
-    })
-}
-
 /// Checks that each bullet is level with the lowercase letters of its item's first
 /// row of text. `items` gives each bullet in order: whether it is filled, and the
 /// body text of its item's first row.
@@ -278,10 +269,6 @@ fn assert_bullets_level(frame: &Frame, items: &[(bool, &str)]) {
 
     for (&(centre, filled), &(should_fill, t)) in frame.bullets.iter().zip(items) {
         assert_eq!(filled, should_fill, "whether the bullet of {t:?} is filled");
-
-        if after_taller_code(frame, t) {
-            continue;
-        }
 
         let middle = lowercase_middle(text(frame, t));
         assert_within(
@@ -304,10 +291,6 @@ fn assert_checkboxes_on_baseline(frame: &Frame, items: &[&str]) {
     );
 
     for (checkbox, &t) in frame.checkboxes.iter().zip(items) {
-        if after_taller_code(frame, t) {
-            continue;
-        }
-
         assert_within(
             checkbox.bottom(),
             baseline(text(frame, t)),
@@ -387,29 +370,13 @@ fn task_list_checkboxes_sit_on_the_baseline() {
     }
 }
 
-/// The tests leave out the text after inline code only when the code's row is taller
-#[test]
-fn only_taller_code_is_left_out() {
-    let case = Case {
-        line_gap: false,
-        body_size: 12.5,
-        tall_rows: false,
-        mutable: false,
-    };
-    assert!(after_taller_code(&render(TIGHT, case), " Beta box"));
-
-    for case in cases().filter(|c| c.line_gap || c.body_size != 12.5) {
-        println!("{case:?}");
-        assert!(!after_taller_code(&render(TIGHT, case), " Beta box"));
-    }
-}
-
 #[test]
 fn line_gap_is_below_the_text() {
     let case = Case {
         line_gap: false,
         body_size: 16.0,
         tall_rows: false,
+        tall_code: false,
         mutable: false,
     };
     let without = render("Alpha", case);
@@ -441,5 +408,51 @@ fn definition_text_stays_on_one_baseline() {
                 &format!("the baselines of {t:?} and \"Plain \""),
             );
         }
+    }
+}
+
+/// Whether the font of `code` in `frame` has a taller row than the font of `t`, so
+/// that the tests can check that they render the code taller where they mean to
+fn code_is_taller(frame: &Frame, t: &str) -> bool {
+    fn font_height(shape: &TextShape) -> f32 {
+        shape.galley.rows[0].row.glyphs[0].font_height
+    }
+
+    font_height(text(frame, "code")) > font_height(text(frame, t))
+}
+
+#[test]
+fn text_after_inline_code_stays_on_the_baseline() {
+    for case in cases() {
+        println!("{case:?}");
+        let frame = render("Before `code` after\n", case);
+        assert_eq!(
+            code_is_taller(&frame, "Before "),
+            case.tall_code || (case.body_size == 12.5 && !case.line_gap),
+            "whether the code's row is taller than a body row"
+        );
+        assert_within(
+            baseline(text(&frame, " after")),
+            baseline(text(&frame, "Before ")),
+            TOLERANCE,
+            "the baselines of \" after\" and \"Before \"",
+        );
+    }
+}
+
+/// The text after inline code at the start of a list item is as far below its bullet
+/// as the text of an item without inline code
+#[test]
+fn list_item_text_after_inline_code_is_where_it_is_without_code() {
+    for case in cases() {
+        println!("{case:?}");
+        let frame = render(TIGHT, case);
+        let below_bullet = |i: usize, t: &str| baseline(text(&frame, t)) - frame.bullets[i].0.y;
+        assert_within(
+            below_bullet(1, " Beta box"),
+            below_bullet(0, "Alpha box"),
+            TOLERANCE,
+            "how far below their bullets \" Beta box\" and \"Alpha box\" are",
+        );
     }
 }

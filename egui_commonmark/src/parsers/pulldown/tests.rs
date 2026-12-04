@@ -1,3 +1,4 @@
+mod list_marker;
 #[cfg(feature = "regex")]
 mod perf;
 mod spacing;

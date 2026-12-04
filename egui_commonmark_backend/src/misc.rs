@@ -26,6 +26,8 @@ const DEFAULT_THEME_DARK: &str = "base16-ocean.dark";
 
 pub struct CommonMarkOptions<'f> {
     pub indentation_spaces: usize,
+    /// The gap between the items of a tight list, in rows of body text.
+    pub list_item_spacing: f32,
     pub table_column_spacing: f32,
     pub max_image_width: Option<usize>,
     pub show_alt_text_on_hover: bool,
@@ -70,6 +72,7 @@ impl std::fmt::Debug for CommonMarkOptions<'_> {
         let mut s = f.debug_struct("CommonMarkOptions");
 
         s.field("indentation_spaces", &self.indentation_spaces)
+            .field("list_item_spacing", &self.list_item_spacing)
             .field("table_column_spacing", &self.table_column_spacing)
             .field("max_image_width", &self.max_image_width)
             .field("show_alt_text_on_hover", &self.show_alt_text_on_hover)
@@ -100,6 +103,7 @@ impl Default for CommonMarkOptions<'_> {
     fn default() -> Self {
         Self {
             indentation_spaces: 4,
+            list_item_spacing: 0.25,
             table_column_spacing: 0.0,
             max_image_width: None,
             show_alt_text_on_hover: true,

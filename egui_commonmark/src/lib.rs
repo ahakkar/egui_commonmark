@@ -177,6 +177,17 @@ impl<'f> CommonMarkViewer<'f> {
         self
     }
 
+    /// The gap between the items of a tight list, as a fraction of the height of a
+    /// row of body text. By default this is `0.25`, a quarter row, as on GitHub.
+    /// `0.0` puts each item on the row right below the item before it.
+    ///
+    /// Loose lists, whose items are a paragraph gap apart, are not affected.
+    /// Only affects the runtime parser, not the `egui_commonmark_macros` macros.
+    pub fn list_item_spacing(mut self, rows: f32) -> Self {
+        self.options.list_item_spacing = rows;
+        self
+    }
+
     /// Sets the table column gap (default: `0.0`).
     pub fn table_column_spacing(mut self, spacing: f32) -> Self {
         self.options.table_column_spacing = spacing;
@@ -484,6 +495,8 @@ pub(crate) struct ListLevel {
     current_number: Option<u64>,
     /// Whether the text of the items is in paragraphs
     is_loose: bool,
+    /// Whether an item of this level has started
+    has_items: bool,
 }
 
 #[derive(Default)]
@@ -496,6 +509,7 @@ impl List {
         self.items.push(ListLevel {
             current_number: Some(start_number),
             is_loose: false,
+            has_items: false,
         });
     }
 
@@ -503,6 +517,7 @@ impl List {
         self.items.push(ListLevel {
             current_number: None,
             is_loose: false,
+            has_items: false,
         });
     }
 
@@ -517,6 +532,11 @@ impl List {
         self.items.last().is_some_and(|level| level.is_loose)
     }
 
+    /// Whether an item of the current level has started
+    pub fn has_items(&self) -> bool {
+        self.items.last().is_some_and(|level| level.has_items)
+    }
+
     pub fn is_inside_a_list(&self) -> bool {
         !self.items.is_empty()
     }
@@ -525,6 +545,7 @@ impl List {
     pub fn start_item(&mut self, ui: &mut egui::Ui, options: &CommonMarkOptions) {
         let len = self.items.len();
         if let Some(item) = self.items.last_mut() {
+            item.has_items = true;
             ui.label(" ".repeat((len - 1) * options.indentation_spaces));
 
             if let Some(number) = &mut item.current_number {

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- `CommonMarkViewer::list_item_spacing` sets the gap between the items of a tight
+  list, as a fraction of a row of body text. It defaults to `0.25`, a quarter row
+  as on GitHub, so items that wrap over several rows stay apart; `0.0` keeps the
+  old layout. The `egui_commonmark_macros` macros don't use it yet
+  ([#5](https://github.com/ahakkar/egui_commonmark/issues/5)).
+
 ### Fixed
 
 - Tables and block quotes inside a list item get a line of their own, like code

@@ -68,6 +68,23 @@ impl Newline {
         }
     }
 
+    /// Starts a block on a row of its own, `gap` below the previous row, unless the
+    /// previous block asked for a full gap.
+    pub fn start_block_after(&mut self, ui: &mut Ui, gap: f32) {
+        if gap > 0.0 && self.row_has_content && !self.wants_gap {
+            // A `"\n"` label can only add whole rows, but ending the row can add
+            // any spacing below it.
+            let item_spacing = ui.spacing().item_spacing.y;
+            ui.spacing_mut().item_spacing.y = gap;
+            ui.end_row();
+            ui.spacing_mut().item_spacing.y = item_spacing;
+            // `end_row` leaves the new row with no height
+            ui.set_row_height(ui.text_style_height(&TextStyle::Body));
+            self.row_has_content = false;
+        }
+        self.start_block(ui);
+    }
+
     /// Ends a block.
     pub fn end_block(&mut self, ui: &mut Ui) {
         if self.should_end_newline && self.should_end_newline_forced {
@@ -1457,10 +1474,16 @@ impl CommonMarkViewerInternal {
             pulldown_cmark::Tag::Item => {
                 self.is_list_item = true;
                 // Items of a loose list are a gap apart, also after a nested list.
+                // Items of a tight list are a fraction of a row apart, as on GitHub.
                 if self.list.is_loose() {
                     self.line.wants_gap = true;
+                    self.line.start_block(ui);
+                } else if self.list.has_items() {
+                    let gap = options.list_item_spacing * ui.text_style_height(&TextStyle::Body);
+                    self.line.start_block_after(ui, gap);
+                } else {
+                    self.line.start_block(ui);
                 }
-                self.line.start_block(ui);
                 self.list.start_item(ui, options);
                 self.line.added_widget();
             }
@@ -1910,6 +1933,14 @@ mod spacing_tests {
 
     /// The rects of the text in `markdown`, as rendered.
     fn layout(markdown: &str) -> Vec<(String, egui::Rect)> {
+        layout_with(CommonMarkViewer::new, markdown)
+    }
+
+    /// The rects of the text in `markdown`, as rendered by the viewer `viewer` makes.
+    fn layout_with(
+        viewer: impl Fn() -> CommonMarkViewer<'static>,
+        markdown: &str,
+    ) -> Vec<(String, egui::Rect)> {
         fn collect(shape: &egui::Shape, out: &mut Vec<(String, egui::Rect)>) {
             match shape {
                 egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| collect(s, out)),
@@ -1937,7 +1968,7 @@ mod spacing_tests {
                 ..Default::default()
             };
             let output = ctx.run_ui(input, |ui| {
-                CommonMarkViewer::new().show(ui, &mut cache, markdown);
+                viewer().show(ui, &mut cache, markdown);
             });
             texts.clear();
             output
@@ -1966,6 +1997,11 @@ mod spacing_tests {
         let gap = space(&layout("One\n\nTwo\n"), "One", "Two");
         assert!(gap > 0.0);
         gap
+    }
+
+    /// The gap between the items of a tight list by default: a quarter of a row
+    fn item_gap() -> f32 {
+        rect(&layout("One\n"), "One").height() * 0.25
     }
 
     #[track_caller]
@@ -2021,7 +2057,7 @@ mod spacing_tests {
         let gap = paragraph_gap();
         let tight = layout("- One\n- Two\n\nAfter\n");
         let loose = layout("- One\n\n- Two\n\nAfter\n");
-        assert_close(space(&tight, "One", "Two"), 0.0);
+        assert_close(space(&tight, "One", "Two"), item_gap());
         assert_close(space(&loose, "One", "Two"), gap);
         assert_close(space(&tight, "Two", "After"), gap);
         assert_close(space(&loose, "Two", "After"), gap);
@@ -2032,7 +2068,89 @@ mod spacing_tests {
         let gap = paragraph_gap();
         let list = layout("1. One\n\n   - a\n   - b\n\n2. Two\n");
         assert_close(space(&list, "One", "a"), gap);
-        assert_close(space(&list, "a", "b"), 0.0);
+        assert_close(space(&list, "a", "b"), item_gap());
         assert_close(space(&list, "b", "Two"), gap);
+    }
+
+    #[test]
+    fn tight_list_items_are_a_fraction_of_a_row_apart() {
+        let gap = paragraph_gap();
+        let item_gap = item_gap();
+        assert!(item_gap > 0.0);
+        for list in ["- One\n- Two\n- Three\n", "1. One\n2. Two\n3. Three\n"] {
+            let list = layout(&format!("Before\n\n{list}\nAfter\n"));
+            assert_close(space(&list, "Before", "One"), gap);
+            assert_close(space(&list, "One", "Two"), item_gap);
+            assert_close(space(&list, "Two", "Three"), item_gap);
+            assert_close(space(&list, "Three", "After"), gap);
+        }
+    }
+
+    #[test]
+    fn tight_list_items_in_block_quote_are_a_fraction_of_a_row_apart() {
+        let item_gap = item_gap();
+        for quote in ["> - One\n> - Two\n", "> [!NOTE]\n> - One\n> - Two\n"] {
+            let list = layout(quote);
+            assert_close(space(&list, "One", "Two"), item_gap);
+        }
+    }
+
+    #[test]
+    fn tight_list_items_are_a_fraction_of_a_row_apart_when_they_wrap() {
+        let long = "word ".repeat(200);
+        let long = long.trim_end();
+        let list = layout(&format!("- {long}\n- Two\n- {long}\n- Four\n"));
+        let one = list.iter().find(|(t, _)| t == long).unwrap().1;
+        assert!(
+            one.height() > 3.0 * rect(&list, "Two").height(),
+            "does not wrap"
+        );
+        assert_close(rect(&list, "Two").top() - one.bottom(), item_gap());
+        let three = list.iter().rfind(|(t, _)| t == long).unwrap().1;
+        assert_close(three.top() - rect(&list, "Two").bottom(), item_gap());
+        assert_close(
+            space(&list, "Two", "Four") - three.height(),
+            2.0 * item_gap(),
+        );
+    }
+
+    #[test]
+    fn nested_tight_list_starts_below_its_parent_item() {
+        let item_gap = item_gap();
+        let list = layout("- One\n  - a\n  - b\n- Two\n  1. c\n");
+        assert_close(space(&list, "One", "a"), 0.0);
+        assert_close(space(&list, "a", "b"), item_gap);
+        assert_close(space(&list, "b", "Two"), item_gap);
+        assert_close(space(&list, "Two", "c"), 0.0);
+    }
+
+    #[test]
+    fn list_item_spacing_sets_the_gap_between_tight_list_items() {
+        let row = rect(&layout("One\n"), "One").height();
+        let markdown = "- One\n- Two\n  - a\n  - b\n- Three\n\nAfter\n";
+        let default = layout(markdown);
+        for rows in [0.0, 0.5, 1.0] {
+            let list = layout_with(|| CommonMarkViewer::new().list_item_spacing(rows), markdown);
+            assert_close(space(&list, "One", "Two"), rows * row);
+            assert_close(space(&list, "Two", "a"), 0.0);
+            assert_close(space(&list, "a", "b"), rows * row);
+            assert_close(space(&list, "b", "Three"), rows * row);
+            assert_close(
+                space(&list, "Three", "After"),
+                space(&default, "Three", "After"),
+            );
+        }
+    }
+
+    #[test]
+    fn list_item_spacing_does_not_change_loose_lists() {
+        let markdown = "- One\n\n- Two\n\nAfter\n";
+        let default = layout(markdown);
+        let spaced = layout_with(|| CommonMarkViewer::new().list_item_spacing(1.0), markdown);
+        assert_close(space(&spaced, "One", "Two"), space(&default, "One", "Two"));
+        assert_close(
+            space(&spaced, "Two", "After"),
+            space(&default, "Two", "After"),
+        );
     }
 }

@@ -225,6 +225,50 @@ impl<'f> CommonMarkViewer<'f> {
         self
     }
 
+    /// The font family of strong text: `**bold**` and the heading levels that are
+    /// drawn strong (1 to 4). It also applies to the header cells of a table when
+    /// [`table_header_strong`](Self::table_header_strong) is on. Unset by default, so
+    /// that strong text keeps the family it would have without it.
+    ///
+    /// egui has no native bold: it has no font weights to pick from and no
+    /// synthetic bold, and [`egui::RichText::strong`] only changes the text colour.
+    /// With a colour close to that of body text, such as black on a light theme,
+    /// strong text looks like the rest. To draw it heavier, register a bold font
+    /// under a family of its own and pass that family here:
+    ///
+    /// ```
+    /// # use egui_commonmark::CommonMarkViewer;
+    /// let bold = egui::FontFamily::Name("bold".into());
+    /// // Register a bold font under `bold` with `egui::Context::set_fonts` first.
+    /// let viewer = CommonMarkViewer::new().strong_font_family(bold);
+    /// ```
+    ///
+    /// Strong text is still drawn with [`egui::RichText::strong`] as well. Strong
+    /// inline code keeps its monospace family.
+    ///
+    /// Register the family with fonts that cover the text, including fallback fonts
+    /// such as emoji. egui draws a character that no font of the family has as a
+    /// box, or panics if the app chose [`egui::MissingGlyphPolicy::Panic`]. The app
+    /// is also responsible for the font's metrics, such as its line gap; the viewer
+    /// only sets the family.
+    ///
+    /// Only affects the runtime parser, not the `egui_commonmark_macros` macros.
+    pub fn strong_font_family(mut self, family: egui::FontFamily) -> Self {
+        self.options.strong_font_family = Some(family);
+        self
+    }
+
+    /// Whether the header cells of a table are drawn strong (default: `false`).
+    /// When on, they use the family set by
+    /// [`strong_font_family`](Self::strong_font_family), if any. Body cells don't
+    /// change.
+    ///
+    /// Only affects the runtime parser, not the `egui_commonmark_macros` macros.
+    pub fn table_header_strong(mut self, strong: bool) -> Self {
+        self.options.table_header_strong = strong;
+        self
+    }
+
     /// The maximum size images are allowed to be. They will be scaled down if
     /// they are larger
     pub fn max_image_width(mut self, width: Option<usize>) -> Self {

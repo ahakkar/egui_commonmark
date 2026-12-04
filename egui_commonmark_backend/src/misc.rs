@@ -37,6 +37,11 @@ pub struct CommonMarkOptions<'f> {
     pub table_header_fill_dark: Option<egui::Color32>,
     /// Whether the body rows of a table are striped.
     pub table_striped: bool,
+    /// The font family of text drawn strong. `None` keeps the family the text
+    /// would have without it.
+    pub strong_font_family: Option<egui::FontFamily>,
+    /// Whether the cells of a table's header row are drawn strong.
+    pub table_header_strong: bool,
     pub max_image_width: Option<usize>,
     pub show_alt_text_on_hover: bool,
     pub default_width: Option<usize>,
@@ -85,6 +90,8 @@ impl std::fmt::Debug for CommonMarkOptions<'_> {
             .field("table_header_fill_light", &self.table_header_fill_light)
             .field("table_header_fill_dark", &self.table_header_fill_dark)
             .field("table_striped", &self.table_striped)
+            .field("strong_font_family", &self.strong_font_family)
+            .field("table_header_strong", &self.table_header_strong)
             .field("max_image_width", &self.max_image_width)
             .field("show_alt_text_on_hover", &self.show_alt_text_on_hover)
             .field("default_width", &self.default_width);
@@ -119,6 +126,8 @@ impl Default for CommonMarkOptions<'_> {
             table_header_fill_light: None,
             table_header_fill_dark: None,
             table_striped: true,
+            strong_font_family: None,
+            table_header_strong: false,
             max_image_width: None,
             show_alt_text_on_hover: true,
             default_width: None,
@@ -206,8 +215,17 @@ pub struct Style {
 }
 
 impl Style {
-    pub fn to_richtext(&self, ui: &Ui, text: &str) -> RichText {
+    /// Builds the text of this style. Strong text, and the headings drawn strong,
+    /// use `strong_family` when it is set, unless the text is inline code, which
+    /// stays monospace.
+    pub fn to_richtext(
+        &self,
+        ui: &Ui,
+        text: &str,
+        strong_family: Option<&egui::FontFamily>,
+    ) -> RichText {
         let mut text = RichText::new(text);
+        let mut strong = self.strong;
 
         if let Some(level) = self.heading {
             let max_height = ui
@@ -224,19 +242,23 @@ impl Style {
 
             match level {
                 0 => {
-                    text = text.strong().heading();
+                    strong = true;
+                    text = text.heading();
                 }
                 1 => {
                     let size = min_height + diff * 0.835;
-                    text = text.strong().size(size);
+                    strong = true;
+                    text = text.size(size);
                 }
                 2 => {
                     let size = min_height + diff * 0.668;
-                    text = text.strong().size(size);
+                    strong = true;
+                    text = text.size(size);
                 }
                 3 => {
                     let size = min_height + diff * 0.501;
-                    text = text.strong().size(size);
+                    strong = true;
+                    text = text.size(size);
                 }
                 4 => {
                     let size = min_height + diff * 0.334;
@@ -254,8 +276,13 @@ impl Style {
             text = text.weak();
         }
 
-        if self.strong {
+        if strong {
             text = text.strong();
+            if let Some(family) = strong_family
+                && !self.code
+            {
+                text = text.family(family.clone());
+            }
         }
 
         if self.emphasis {

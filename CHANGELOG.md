@@ -13,6 +13,10 @@
   table's header row (default: no fill), and `table_striped` turns the row stripes
   off (default: on). The macros don't use them yet
   ([#14](https://github.com/ahakkar/egui_commonmark/issues/14)).
+- `CommonMarkViewer::strong_font_family` draws strong text and headings 1 to 4 in
+  a font family of its own (default: unset), and `table_header_strong` draws table
+  header cells strong (default: off). The macros don't use them yet
+  ([#15](https://github.com/ahakkar/egui_commonmark/issues/15)).
 
 ### Fixed
 

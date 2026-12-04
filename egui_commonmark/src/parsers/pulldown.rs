@@ -1350,18 +1350,19 @@ impl CommonMarkViewerInternal {
             }
             pulldown_cmark::Event::TaskListMarker(mut checkbox) => {
                 self.line.content(ui);
-                if options.mutable {
-                    if ui
-                        .add(egui::Checkbox::without_text(&mut checkbox))
-                        .clicked()
-                    {
-                        self.checkbox_events.push(CheckboxClickEvent {
-                            checked: checkbox,
-                            span: src_span,
-                        });
+                let response = task_list_checkbox(ui, |ui| {
+                    if options.mutable {
+                        ui.add(egui::Checkbox::without_text(&mut checkbox))
+                    } else {
+                        ui.add(ImmutableCheckbox::without_text(&mut checkbox))
                     }
-                } else {
-                    ui.add(ImmutableCheckbox::without_text(&mut checkbox));
+                });
+
+                if options.mutable && response.clicked() {
+                    self.checkbox_events.push(CheckboxClickEvent {
+                        checked: checkbox,
+                        span: src_span,
+                    });
                 }
             }
             pulldown_cmark::Event::InlineMath(tex) => {

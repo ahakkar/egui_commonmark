@@ -44,6 +44,10 @@
   start at the top of their row, level with the item's bullet or number, instead
   of a few pixels lower. The items of a tight list are a body row apart. The macros
   keep the old layout ([#22](https://github.com/ahakkar/egui_commonmark/issues/22)).
+- A list item's bullet is centred on the middle of the lowercase letters of the
+  item's text, and a task list checkbox's bottom edge is on the text's baseline,
+  instead of both being centred in the row. The macros keep the old layout
+  ([#24](https://github.com/ahakkar/egui_commonmark/issues/24)).
 
 ## 0.27.0 - 2026-12-01
 

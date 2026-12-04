@@ -27,6 +27,9 @@
 - Block quotes and alerts are spaced like paragraphs, as on GitHub, instead of
   having an empty row above and below their content. The macros keep the old
   spacing ([#8](https://github.com/ahakkar/egui_commonmark/issues/8)).
+- Tables, definition lists, list items and nested block quotes inside a block
+  quote render as they do outside one. A table in a quote no longer hides the rest
+  of the document ([#11](https://github.com/ahakkar/egui_commonmark/issues/11)).
 
 ## 0.27.0 - 2026-12-01
 

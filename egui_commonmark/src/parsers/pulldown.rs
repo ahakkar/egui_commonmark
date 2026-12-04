@@ -977,9 +977,9 @@ impl CommonMarkViewerInternal {
         ui: &mut Ui,
     ) {
         if self.is_blockquote {
-            let mut collected_events = delayed_events(events, |tag| {
-                matches!(tag, pulldown_cmark::TagEnd::BlockQuote(_))
-            });
+            // Cleared first, as a quote nested in this one sets it again
+            self.is_blockquote = false;
+            let mut collected_events = delayed_events_block_quote(events);
             self.line.start_block(ui);
             // A heading in the quote is not at the start of the document
             self.line.is_document_start = false;
@@ -1078,17 +1078,13 @@ impl CommonMarkViewerInternal {
                     // The title acts as a block of its own, a gap above the body
                     self.line.row_has_content = true;
                     self.line.wants_gap = true;
-                    for (event, src_span) in collected_events {
-                        self.event(ui, event, src_span, cache, options, max_width);
-                    }
+                    self.quote_content(ui, collected_events, cache, options, max_width);
                 });
             } else {
                 blockquote(ui, ui.visuals().weak_text_color(), |ui| {
-                    self.text_style.quote = true;
-                    for (event, src_span) in collected_events {
-                        self.event(ui, event, src_span, cache, options, max_width);
-                    }
-                    self.text_style.quote = false;
+                    let quote = std::mem::replace(&mut self.text_style.quote, true);
+                    self.quote_content(ui, collected_events, cache, options, max_width);
+                    self.text_style.quote = quote;
                 });
             }
 
@@ -1099,7 +1095,24 @@ impl CommonMarkViewerInternal {
 
             self.line.added_widget();
             self.line.end_block(ui);
-            self.is_blockquote = false;
+        }
+    }
+
+    /// Renders the events of a block quote, ending with its end tag, so that the
+    /// tables, lists, definition lists and block quotes in it get their handlers.
+    fn quote_content<'e>(
+        &mut self,
+        ui: &mut Ui,
+        events: Vec<(pulldown_cmark::Event<'e>, Range<usize>)>,
+        cache: &mut CommonMarkCache,
+        options: &CommonMarkOptions,
+        max_width: f32,
+    ) {
+        // The quote's end tag is the last event, so a block in the quote is never
+        // taken for the last block of the document.
+        let mut events_iter = events.into_iter().enumerate().peekable();
+        while let Some((_, (e, src_span))) = events_iter.next() {
+            self.process_event(ui, &mut events_iter, e, src_span, cache, options, max_width);
         }
     }
 
@@ -2301,6 +2314,22 @@ mod spacing_tests {
     }
 
     #[test]
+    fn nested_block_quote_has_a_bar_of_its_own_inside_its_parent() {
+        let markdown = "> Outer\n>\n> > Nested\n>\n> Outer two\n\nAfter\n";
+        let doc = layout(markdown);
+        let mut bars = quote_bars(markdown);
+        bars.sort_by(|a, b| a.left().total_cmp(&b.left()));
+        assert_eq!(bars.len(), 2);
+        assert_close(bars[0].top(), rect(&doc, "Outer").top());
+        assert_close(bars[0].bottom(), rect(&doc, "Outer two").bottom());
+        assert!(bars[1].left() > bars[0].left());
+        assert_close(bars[1].top(), rect(&doc, "Nested").top());
+        assert_close(bars[1].bottom(), rect(&doc, "Nested").bottom());
+        assert!(rect(&doc, "Nested").left() > rect(&doc, "Outer").left());
+        assert_close(rect(&doc, "Outer two").left(), rect(&doc, "Outer").left());
+    }
+
+    #[test]
     fn viewport_cache_renders_block_quotes_as_a_full_render_does() {
         use crate::CommonMarkScrollOptions;
         use egui_commonmark_backend::misc::viewer_cache;
@@ -2367,6 +2396,92 @@ mod spacing_tests {
             compared += 1;
         }
         assert!(compared > 10, "only {compared} texts were compared");
+    }
+
+    #[test]
+    fn table_in_block_quote_is_rendered_as_at_top_level() {
+        let top = layout("| Cell |\n|---|\n| x |\n\nAfter\n");
+        let quote = layout("> | Cell |\n> |---|\n> | x |\n\nAfter\n");
+        assert_close(space(&quote, "Cell", "x"), space(&top, "Cell", "x"));
+        assert_close(
+            rect(&quote, "x").left() - rect(&quote, "Cell").left(),
+            rect(&top, "x").left() - rect(&top, "Cell").left(),
+        );
+        assert_close(space(&quote, "x", "After"), space(&top, "x", "After"));
+    }
+
+    #[test]
+    fn definition_list_in_block_quote_is_rendered_as_at_top_level() {
+        let top = layout("Term\n: Definition\n\nAfter\n");
+        let quote = layout("> Term\n> : Definition\n\nAfter\n");
+        assert_close(
+            space(&quote, "Term", "Definition"),
+            space(&top, "Term", "Definition"),
+        );
+        assert_close(
+            rect(&quote, "Definition").left() - rect(&quote, "Term").left(),
+            rect(&top, "Definition").left() - rect(&top, "Term").left(),
+        );
+        // The block after the quote is a gap from it, as after any block quote
+        assert_close(space(&quote, "Definition", "After"), paragraph_gap());
+    }
+
+    #[test]
+    fn list_item_in_block_quote_wraps_as_at_top_level() {
+        /// The left edges of the rows of `text` in `markdown`, as rendered
+        fn row_lefts(markdown: &str, text: &str) -> Vec<f32> {
+            let ctx = egui::Context::default();
+            ctx.set_fonts(egui::FontDefinitions::default());
+            let mut cache = CommonMarkCache::default();
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(800.0, 20000.0),
+                )),
+                ..Default::default()
+            };
+            let output = ctx.run_ui(input, |ui| {
+                CommonMarkViewer::new().show(ui, &mut cache, markdown);
+            });
+            fn collect(shape: &egui::Shape, text: &str, out: &mut Vec<f32>) {
+                match shape {
+                    egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| collect(s, text, out)),
+                    egui::Shape::Text(t) if t.galley.text() == text => {
+                        out.extend(t.galley.rows.iter().map(|r| t.pos.x + r.pos.x));
+                    }
+                    _ => {}
+                }
+            }
+            let mut lefts = Vec::new();
+            output
+                .shapes
+                .iter()
+                .for_each(|s| collect(&s.shape, text, &mut lefts));
+            output.drop_without_applying_deltas();
+            lefts
+        }
+
+        // How far the text of a block quote is from the left edge
+        let indent =
+            rect(&layout("> Text\n"), "Text").left() - rect(&layout("Text\n"), "Text").left();
+        assert!(indent > 0.0);
+
+        let long = "word ".repeat(200);
+        let long = long.trim_end();
+        for list in [format!("- {long}\n"), format!("1. {long}\n")] {
+            let quoted: String = list.lines().map(|l| format!("> {l}\n")).collect();
+            let top = row_lefts(&list, long);
+            assert!(top.len() > 3, "does not wrap: {list:?}");
+            // The rows line up with the item's text, to the right of its marker
+            for left in &top[1..] {
+                assert_close(*left, top[0]);
+            }
+            let quote = row_lefts(&quoted, long);
+            assert_eq!(quote.len(), top.len(), "{quoted:?}");
+            for left in &quote {
+                assert_close(*left, top[0] + indent);
+            }
+        }
     }
 
     #[test]

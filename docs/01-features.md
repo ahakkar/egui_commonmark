@@ -50,64 +50,58 @@ That way an app adds its own alerts or translates the titles, and `AlertBundle::
 ## Search
 
 The viewer can find text in a document and highlight the matches, like find-in-page in a browser.
-The `regex` feature, on by default, enables it, and without the feature the search API isn't there.
+The `regex` feature, on by default, enables it.
 
-The app builds the search bar: a text field for the query, toggles for the options and buttons for the previous and next match.
-`CommonMarkCache` keeps the search state for each viewer, keyed by the viewer's `egui::Id`:
+The app builds the search bar, and `CommonMarkCache` keeps the search's state for each viewer, keyed by its `egui::Id`:
 
-- The query, which `search_query_mut` gives to the text field.
-- The options, which `search_options_mut` gives to the toggles.
-- The ranges of the matches, from `search_ranges`, and the active match, from `active_match`.
-- The error of a regex that doesn't compile, from `search_regex_error`.
+| Method | What it does |
+| --- | --- |
+| `search_query_mut` | Gives the query to the app's text field. |
+| `search_options_mut` | Gives the `SearchOptions` to the app's toggles. |
+| `update_search_matches` | Finds the matches in the document's text, after the query or the options change. |
+| `search_ranges`, `active_match` | The matches, and the active one. |
+| `search_regex_error` | The error of a regex that doesn't compile. |
+| `go_to_match` | Moves to the previous or the next match, wrapping around, and scrolls it into view. |
+| `sync_active_match` | After `show_with_id`, makes the match nearest the view active when the user scrolls. |
+| `sync_scrollable_active_match` | The same, after `show_scrollable`. |
 
-After the query or the options change, the app calls `update_search_matches` with the document's text.
-`go_to_match` moves to the previous or the next match and scrolls it into view.
-`go_to_match` wraps around at either end.
-`sync_active_match`, after `show_with_id`, and `sync_scrollable_active_match`, after `show_scrollable`, make the match nearest the view the active one after the user scrolls.
+| `SearchOptions` flag | With it | Without it |
+| --- | --- | --- |
+| `CASE_SENSITIVE` | Matches case. | Ignores case. |
+| `WHOLE_WORD` | Matches whole words only. | Matches inside words too. |
+| `REGEX` | Reads the query as a regular expression. | Reads the query as literal text. |
 
-`SearchOptions` has three flags:
-
-- `CASE_SENSITIVE` matches case; without it, the search ignores case.
-- `WHOLE_WORD` matches whole words only.
-- `REGEX` reads the query as a regular expression; without it, the query is literal text.
-
-The search looks only at the text the viewer draws, not at the Markdown syntax around it, so a link's destination or a heading's `{#id}` doesn't match.
-It highlights matches in body text, headings, link text, inline code, code blocks, alert titles and image alt text.
-A match can run across a change of style, such as from inline code to plain text, within the same paragraph.
-Every match gets a background colour, and the active one gets another.
-`search_match_color` and `search_active_match_color` set the two colours, which by default come from the egui theme.
-
-A new search starts from the match nearest the top of the view when the document is shown with `show_with_id` or `show_scrollable`.
-With `show`, it starts from the top of the document.
+The search matches only the text the viewer draws, so a link's destination or a heading's `{#id}` doesn't match.
+A match can cross a change of style within a paragraph.
+`search_match_color` and `search_active_match_color` set the background of the matches and of the active one, and by default come from the egui theme.
+A new search starts from the match nearest the top of the view with `show_with_id` or `show_scrollable`, and from the top of the document with `show`.
 
 The [`search`](../egui_commonmark/examples/search.rs) example has a complete search bar.
 
 ## Images
 
-The viewer loads images through egui's image loaders, which it installs the first time it shows a document.
+The viewer installs egui's image loaders the first time it shows a document.
 
-- Files on disk load by default, through the `load-images` feature.
-- URLs, `http://` and `https://`, load with the `fetch` feature.
-- Data URLs, such as `data:image/png;base64,...`, load with the `embedded_image` feature, which doesn't work on WASM.
-- SVG images load with the `svg` feature.
+| Images | Feature |
+| --- | --- |
+| Files on disk | `load-images`, on by default |
+| `http://` and `https://` URLs | `fetch` |
+| Data URLs, such as `data:image/png;base64,...` | `embedded_image`, not on WASM |
+| SVG | `svg` |
 
-Raster formats such as PNG and JPEG are decoded by the [image](https://crates.io/crates/image) crate, and the app enables the formats it needs in its own dependency on `image`.
-
-An image path without a scheme, such as `images/logo.png`, gets `file://` in front of it.
-`default_implicit_uri_scheme` sets another prefix, such as a base URL, and `explicit_image_uri_scheme` turns the prefix off so that every path is used as written.
-`max_image_width` scales down wider images, and `show_alt_text_on_hover` shows an image's alt text when the pointer is over it, which it does by default.
+The app enables the raster formats it needs, such as PNG and JPEG, in its own dependency on the [image](https://crates.io/crates/image) crate.
+A path without a scheme gets `file://` in front of it, `default_implicit_uri_scheme` sets another prefix, and `explicit_image_uri_scheme` turns the prefix off.
+`max_image_width` scales down wider images, and `show_alt_text_on_hover`, on by default, shows the alt text under the pointer.
 
 ## Render hooks
 
-Three hooks hand content to the app to draw:
+A hook hands content to the app, which draws it.
 
-- `render_math_fn` gets the TeX of each math span and whether it is inline.
-- `render_codeblock_fn` gets the text of each code block of a given language, such as `mermaid`.
-- `render_html_fn` gets each HTML block.
-
-The crate doesn't render math, diagrams or HTML itself: the app draws what the hook gets, for example as an image from a library of its choice.
-Without a hook, math isn't parsed, a code block is drawn as code, and HTML is drawn as text.
-Inline HTML is always drawn as text.
+| Hook | Gets | Without the hook |
+| --- | --- | --- |
+| `render_math_fn` | The TeX of each math span, and whether it is inline. | Math isn't parsed. |
+| `render_codeblock_fn` | Each code block in a given language, such as `mermaid`. | The block is drawn as code. |
+| `render_html_fn` | Each HTML block. Inline HTML is always drawn as text. | The block is drawn as text. |
 
 ## Showing a document
 
@@ -131,16 +125,14 @@ With `enable_scroll_to_heading`, a link to `#id` scrolls to the heading with tha
 
 ## The fork's options
 
-The fork adds these options to `CommonMarkViewer`.
+The fork adds these options to `CommonMarkViewer`:
 
-- `list_item_spacing` sets the gap between the items of a tight list, as a fraction of a row of body text.
-  It is `0.0` by default, and `0.25` gives GitHub's gap.
-- `table_header_fill_light` and `table_header_fill_dark` fill a table's header row in light and dark mode.
-  By default the header row has no fill.
-- `table_striped` turns the stripes on a table's body rows off and on, and they are on by default.
-- `strong_font_family` draws strong text and headings 1 to 4 in a font family the app registers, such as a bold font.
-  egui has no bold of its own, so strong text otherwise differs from body text only in colour.
-- `table_header_strong` draws a table's header cells strong, and is off by default.
+| Option | Default | What it does |
+| --- | --- | --- |
+| `list_item_spacing` | `0.0` | The gap between a tight list's items, in rows of body text. `0.25` is GitHub's gap. |
+| `table_header_fill_light`, `table_header_fill_dark` | No fill | Fills a table's header row in light and dark mode. |
+| `table_striped` | On | Stripes a table's body rows. |
+| `table_header_strong` | Off | Draws a table's header cells strong. |
+| `strong_font_family` | None | Draws strong text and headings 1 to 4 in a font family the app registers, since egui has no bold. |
 
-The fork also changes the layout of lists, block quotes, tables and inline code to match GitHub more closely.
-The CHANGELOG's Unreleased section lists these changes.
+The CHANGELOG's Unreleased section lists the fork's layout changes to lists, block quotes, tables and inline code.

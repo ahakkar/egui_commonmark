@@ -128,3 +128,13 @@ Git ignores the `.snap.new` files.
 
 Accept a change only when the layout should change.
 When it shouldn't, the diff shows which text moved and by how much.
+
+## Search tests
+
+The backend's search has unit tests that run without a viewer.
+`tests.rs` in `egui_commonmark_backend/src/misc/` checks the regex built from the query and its `SearchOptions`, and the source ranges `update_search_matches` finds in plain text, across inline formatting, and in block quotes and alerts.
+`tests.rs` in `egui_commonmark_backend/src/pulldown/` checks how `SearchCache` moves between matches and converts between byte offsets and virtual y.
+Each is a child module of the file it tests, so it can call private functions such as `build_search_regex`.
+
+Both build only with the `regex` feature, which `egui_commonmark` enables by default, so `cargo test --features macros` runs them.
+The tests in `search.rs` check how a match is highlighted in a run of text.

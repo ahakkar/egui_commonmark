@@ -1740,3 +1740,6 @@ pub fn prepare_show(cache: &mut CommonMarkCache, ctx: &egui::Context) {
 
     cache.deactivate_link_hooks();
 }
+
+#[cfg(all(test, feature = "regex"))]
+mod tests;

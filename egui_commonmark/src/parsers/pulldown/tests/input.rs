@@ -43,7 +43,7 @@ fn click(pos: Pos2, button: PointerButton) -> [Vec<Event>; 2] {
 }
 
 /// The event of pressing `key` with `modifiers` held, after the event that sets them.
-fn press(key: Key, modifiers: Modifiers) -> Vec<Event> {
+pub(super) fn press(key: Key, modifiers: Modifiers) -> Vec<Event> {
     vec![
         Event::ModifiersChanged(modifiers),
         Event::Key {
@@ -283,7 +283,7 @@ fn link_hook_accessors() {
 
 /// Frames the scrolling tests run: egui paints a scroll two frames after the frame
 /// that asks for it.
-const SETTLE: usize = 2;
+pub(super) const SETTLE: usize = 2;
 
 /// Runs [`scroll_run`] and returns the scroll offset of each frame.
 fn offsets(

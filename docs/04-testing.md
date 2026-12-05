@@ -142,3 +142,9 @@ The tests in `search.rs` check how a match is highlighted in a run of text.
 `search.rs` in `egui_commonmark/src/parsers/pulldown/tests/` renders a search with the viewer and reads the painted galleys, because the layout snapshots hold only text rects.
 It checks the background of each match and of the active match in a paragraph, a link, a code block and an alert title, the theme's default colours, and the stroke around an image whose alt text has a match.
 It builds only with the `regex` feature.
+
+The scrolling tests are in the same `search.rs`.
+They use `run` from `rects.rs` to show a search with `show_with_id` in a scroll area and with `show_scrollable`, with and without the viewport cache, and to send keys that scroll.
+They check that `go_to_match` scrolls the active match to the middle of the viewport, also when the match is below the part the viewport cache has rendered.
+They check that `sync_active_match` and `sync_scrollable_active_match` keep the active match when the query changes and move it to the viewport when the user scrolls it out of view.
+They also check how many times the viewer asks again to scroll to an active match it doesn't find before it drops the request.

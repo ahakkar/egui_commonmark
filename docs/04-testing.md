@@ -138,3 +138,7 @@ Each is a child module of the file it tests, so it can call private functions su
 
 Both build only with the `regex` feature, which `egui_commonmark` enables by default, so `cargo test --features macros` runs them.
 The tests in `search.rs` check how a match is highlighted in a run of text.
+
+`search.rs` in `egui_commonmark/src/parsers/pulldown/tests/` renders a search with the viewer and reads the painted galleys, because the layout snapshots hold only text rects.
+It checks the background of each match and of the active match in a paragraph, a link, a code block and an alert title, the theme's default colours, and the stroke around an image whose alt text has a match.
+It builds only with the `regex` feature.

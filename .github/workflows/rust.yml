@@ -12,7 +12,7 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     - name: Clippy
-      run: cargo clippy -- -Dwarnings
+      run: cargo clippy --all-targets -- -Dwarnings
 
     - name: Check all features pulldown
       run: cargo check --no-default-features --features pulldown_cmark,better_syntax_highlighting,macros,embedded_image,regex

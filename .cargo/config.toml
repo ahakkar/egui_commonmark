@@ -7,3 +7,8 @@ lint = "clippy --workspace --all-targets --no-default-features --features pulldo
 # .github/workflows/rust.yml runs this alias, so the two can't drift apart.
 # `cargo cov --html` writes target/llvm-cov/html/index.html.
 cov = "llvm-cov --workspace --no-default-features --features pulldown_cmark,better_syntax_highlighting,macros,embedded_image,regex"
+
+# `cargo check` of the libraries with the features CI checks, without the tests,
+# examples and dev-dependencies, which users of the crates don't build. The msrv job
+# in .github/workflows/rust.yml runs it with the Rust version in `rust-version`.
+msrv = "check --workspace --no-default-features --features pulldown_cmark,better_syntax_highlighting,macros,embedded_image,regex"

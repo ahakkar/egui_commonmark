@@ -54,6 +54,32 @@ jobs:
     - name: Dependency check
       run: cargo deny check bans licenses sources
 
+  # Checks that the libraries build with the Rust version in `rust-version`, which
+  # follows egui. The other jobs build with the toolchain in rust-toolchain, which
+  # can be newer. The version is read from Cargo.toml, so the two can't drift.
+  msrv:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    # The runner's stable cargo reads the manifest, so this step doesn't install
+    # the toolchain in rust-toolchain. RUSTUP_TOOLCHAIN overrides that file for
+    # the steps after it.
+    - name: Read rust-version
+      run: |
+        msrv=$(cargo +stable metadata --no-deps --format-version 1 \
+          | jq -r '.packages[] | select(.name == "egui_commonmark") | .rust_version')
+        echo "RUSTUP_TOOLCHAIN=$msrv" >> "$GITHUB_ENV"
+
+    - name: Install the Rust version
+      run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+
+    - uses: Swatinem/rust-cache@v2
+
+    # `msrv` is the alias in .cargo/config.toml, with the features CI checks.
+    - name: Check
+      run: cargo msrv
+
   coverage:
     runs-on: ubuntu-latest
     env:

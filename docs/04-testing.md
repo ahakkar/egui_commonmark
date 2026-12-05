@@ -21,6 +21,19 @@ The job's summary lists the coverage of each file.
 A PR that adds tests raises the floor to the new total, rounded down to a whole percent, until it reaches 90.
 To see the total, run `cargo cov` and read the lines column of the `TOTAL` row.
 
+### The region floor
+
+The same job also fails when region coverage is below `REGION_FLOOR`.
+A region is a span of code that LLVM counts on its own, such as one arm of an `if`, the right side of `&&` or the early return of a `?`.
+A line counts as covered when any region on it runs, so `let x = a.ok_or(e)?;` is covered even when no test takes the error path.
+Region coverage counts that return as missed.
+
+Branch coverage would be stricter still, but cargo-llvm-cov measures it only on nightly, and the toolchain is stable.
+Regions don't count the branch an `if` without an `else` takes when its condition is false, because that branch has no code.
+
+A PR that adds tests raises the region floor as it does the line floor.
+To see the total, read the regions column of the `TOTAL` row.
+
 ### The features
 
 `cargo cov` is an alias in `.cargo/config.toml` for `cargo llvm-cov` with the features CI checks: `pulldown_cmark`, `better_syntax_highlighting`, `macros`, `embedded_image` and `regex`.

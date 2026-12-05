@@ -14,6 +14,10 @@ jobs:
     - name: Clippy
       run: cargo clippy --all-targets -- -Dwarnings
 
+    # `lint` is the alias in .cargo/config.toml, with the features CI checks.
+    - name: Clippy all features
+      run: cargo lint -- -Dwarnings
+
     - name: Check all features pulldown
       run: cargo check --no-default-features --features pulldown_cmark,better_syntax_highlighting,macros,embedded_image,regex
 
@@ -48,6 +52,10 @@ jobs:
       # Line coverage, in percent, below which the job fails. A PR that adds tests
       # raises it, until it reaches 90.
       COVERAGE_FLOOR: 67
+      # Region coverage, in percent, below which the job fails. A region is a span
+      # of code with its own counter, such as one arm of an `if`, so it catches what
+      # line coverage misses on a line that runs only partly.
+      REGION_FLOOR: 67
     steps:
     - uses: actions/checkout@v4
 
@@ -71,7 +79,9 @@ jobs:
         } >> "$GITHUB_STEP_SUMMARY"
 
     - name: Coverage floor
-      run: cargo llvm-cov report --fail-under-lines "$COVERAGE_FLOOR"
+      run: |
+        cargo llvm-cov report --summary-only \
+          --fail-under-lines "$COVERAGE_FLOOR" --fail-under-regions "$REGION_FLOOR"
 
   docs:
     runs-on: ubuntu-latest

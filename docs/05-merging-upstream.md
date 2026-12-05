@@ -26,6 +26,9 @@ git merge upstream/master
 
 Name the branch after what it brings in when that is a release, for example `merge-upstream-0.28`.
 
+Merge the PR with a merge commit, not a squash merge like the fork's other PRs.
+A squash merge leaves out upstream's commits from `master`'s history, so the next merge of `upstream/master` conflicts again on every change already merged.
+
 ## The fork's changes
 
 - The CHANGELOG lists every change users of the crate see.
@@ -79,6 +82,7 @@ Run what CI runs:
 cargo fmt --check
 git ls-files -z '*.rs' | xargs -0 --no-run-if-empty unclump
 cargo clippy --all-targets -- -Dwarnings
+cargo lint -- -Dwarnings
 cargo test --features macros
 rumdl check
 ```

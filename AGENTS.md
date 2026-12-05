@@ -15,6 +15,37 @@ It reports a line with more than one sentence but doesn't split it, so split tho
 by hand. Install it with `cargo install --locked rumdl --version 0.3.10`, the version
 pinned in CI, which runs `rumdl check`.
 
+## Workflow
+
+- The spec is in `docs/`, in the chapters before 04. When planned work doesn't
+  match it, change the spec first. In a PR that does both, the spec change is its
+  own commit and the implementation comes in later commits.
+- Keep the existing tooling (cargo, rustfmt, clippy, unclump, rumdl,
+  cargo-llvm-cov, GitHub Actions) unless the user agrees to a change.
+- Don't add crates or install tools yourself. When work needs one, ask the user to
+  add it and say in a sentence why.
+- Issues and PRs go through `gh`. Each change has an issue. Work on a branch named
+  `issue-<n>-<slug>` off `master`, and open the PR with `--reviewer ahakkar`.
+  ahakkar approves and merges it.
+- PRs are squash-merged. A PR that merges `upstream/master` is merged with a merge
+  commit, so Git keeps track of the upstream commits it brings in.
+- Don't force push and don't run `git clean`.
+- Before opening a PR, run what CI runs:
+
+  ```sh
+  cargo fmt --check
+  git ls-files -z '*.rs' | xargs -0 --no-run-if-empty unclump
+  cargo clippy --all-targets -- -Dwarnings
+  cargo lint -- -Dwarnings
+  cargo test --features macros
+  rumdl check
+  ```
+
+  `cargo lint` is an alias in `.cargo/config.toml` for clippy with the features CI
+  checks, the same set as `cargo cov`.
+- A question to the user asks something and ends in a question mark. Text that
+  asks nothing isn't called a question.
+
 ## CHANGELOG entries
 
 State what changed, not why. Leave explanations, background and how-to-use notes

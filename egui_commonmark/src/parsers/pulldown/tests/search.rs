@@ -475,6 +475,48 @@ fn go_to_match_scrolls_to_match() {
     }
 }
 
+/// [`haystack`] with line 40 replaced by a table whose second body row ends in
+/// `needle`, so the second match is in the table.
+fn table_haystack() -> String {
+    haystack().replace(
+        "Line 40 needle\n\n",
+        "| Column |\n| --- |\n| Row 0 |\n| Row 1 needle |\n\n",
+    )
+}
+
+/// `go_to_match` scrolls an active match in a table row to the middle of the
+/// viewport. The table's horizontal scroll area takes the scroll to the match, so
+/// the table asks the outer `Ui` to scroll to the match's row. With the viewport
+/// cache on, the match ends up 3 px below the middle (#75).
+///
+/// Pins #74.
+#[test]
+fn go_to_match_scrolls_to_match_in_table() {
+    let markdown = table_haystack();
+
+    for (viewer, offset) in VIEWERS.into_iter().zip([0.0, 0.0, 3.0]) {
+        let frames = scroll_frames(
+            viewer,
+            &markdown,
+            vec![Vec::new(); 3 + 2 * SETTLE],
+            |frame, cache| match frame {
+                1 => search_viewer(cache, &markdown, "needle"),
+                2 => cache.go_to_match(&scroll_id(), 2),
+                _ => {}
+            },
+        );
+        let expected = frames.top + VIEW / 2.0 + offset;
+        let rect = active_rect(frames.shapes.last().unwrap())
+            .unwrap_or_else(|| panic!("{viewer:?}: the active match was not painted"));
+
+        assert!(
+            (rect.center().y - expected).abs() < 1.0,
+            "{viewer:?}: the active match is at {rect:?}, expected its centre at {expected}"
+        );
+        assert_eq!(frames.active.last(), Some(&Some(2)), "{viewer:?}");
+    }
+}
+
 /// When the user scrolls the active match out of view, the active match moves to
 /// the viewport: without the viewport cache to the first match at or below its top,
 /// and with it to the last match that starts above its top.

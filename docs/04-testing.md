@@ -76,6 +76,17 @@ A new `.md` file in either directory gets a snapshot with no new code.
 A fixture has a paragraph, first or last, that names the issue it pins and what it shows, such as `Pins #8: block quotes and alerts are spaced like paragraphs.`, so `grep -rn '#8\b'` finds it.
 A new fixture also adds its issue to the `Pins` line of the `fixtures` test.
 
+### Option tests
+
+`options.rs` in the same directory checks the viewer's options.
+An option that moves text renders a fixture in `tests/options/`, named after the option, such as `indentation_spaces.md`, with the option set.
+The test checks that the layout differs from the default viewer's and compares it with a snapshot named after the fixture, such as `options@indentation_spaces.md.snap`.
+A new option adds its fixture and a test that names it.
+
+An option that moves no text, such as a colour, has a test that reads the colours of the painted text or checks the value the builder set.
+
+The image fixtures use URIs such as `sized://1000x100`, which a loader in `options.rs` serves as a blank image of that size, so that an image has a size without a decoder or a file.
+
 ### Running and reviewing
 
 Install [cargo-insta](https://crates.io/crates/cargo-insta) with `cargo install --locked cargo-insta --version 1.49.0`.

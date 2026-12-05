@@ -1,0 +1,19 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/options.rs
+expression: layout_table(layout)
+input_file: egui_commonmark/src/parsers/pulldown/tests/options/indentation_spaces.md
+---
+      x       y       w      h  text
+    0.0     0.0    56.0   15.0  "Pins #52: "
+    0.0     0.0   200.9   15.0  "indentation_spaces"
+    0.0     0.0   381.3   15.0  " sets the indent of a nested list."
+    0.0     0.0     0.0   30.0  "\n"
+    0.0    15.0     0.0   30.0  "\n"
+    0.0    30.0     0.0   15.0  ""
+   15.8    30.0    24.6   15.0  "One"
+    0.0    30.0     0.0   30.0  "\n"
+    0.0    45.0    23.7   15.0  "        "
+   39.6    45.0    23.9   15.0  "Two"
+    0.0    45.0     0.0   30.0  "\n"
+    0.0    60.0    47.4   15.0  "                "
+   63.3    60.0    33.6   15.0  "Three"

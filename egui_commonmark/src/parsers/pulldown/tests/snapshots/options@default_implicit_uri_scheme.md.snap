@@ -1,0 +1,14 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/options.rs
+expression: layout_table(layout)
+input_file: egui_commonmark/src/parsers/pulldown/tests/options/default_implicit_uri_scheme.md
+---
+      x       y       w      h  text
+    0.0     0.0    56.0   15.0  "Pins #52: "
+    0.0     0.0   271.3   15.0  "default_implicit_uri_scheme"
+    0.0     0.0   489.4   15.0  " is put before a URI without a scheme."
+    0.0     0.0     0.0   30.0  "\n"
+    0.0    15.0     0.0   30.0  "\n"
+    0.0    30.0     0.0   55.0  "\n"
+    0.0    70.0     0.0   30.0  "\n"
+    0.0    85.0   161.4   15.0  "This line is below the image."

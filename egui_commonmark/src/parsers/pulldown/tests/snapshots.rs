@@ -5,13 +5,18 @@ use super::rects::layout_with;
 use crate::CommonMarkViewer;
 
 /// The rect of each piece of text in the Markdown file at `path`, as rendered by
-/// the default viewer: one line per rect, in the order they were painted, rounded
-/// to 0.1 px.
+/// the default viewer.
 fn rect_table(path: &Path) -> String {
     let markdown = std::fs::read_to_string(path).unwrap();
+    layout_table(&layout_with(CommonMarkViewer::new, &markdown))
+}
+
+/// `layout` as a table with one line per rect, in the order they were painted,
+/// rounded to 0.1 px.
+pub(super) fn layout_table(layout: &[(String, egui::Rect)]) -> String {
     let mut table = String::from("      x       y       w      h  text\n");
 
-    for (text, rect) in layout_with(CommonMarkViewer::new, &markdown) {
+    for (text, rect) in layout {
         // `+ 0.0` turns -0.0 into 0.0, so that a rect at the edge isn't printed as -0.0
         writeln!(
             table,

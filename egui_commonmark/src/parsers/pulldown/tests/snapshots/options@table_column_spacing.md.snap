@@ -1,0 +1,21 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/options.rs
+expression: layout_table(layout)
+input_file: egui_commonmark/src/parsers/pulldown/tests/options/table_column_spacing.md
+---
+      x       y       w      h  text
+    0.0     0.0    56.0   15.0  "Pins #52: "
+    0.0     0.0   216.6   15.0  "table_column_spacing"
+    0.0     0.0   398.9   15.0  " sets the gap between columns."
+    0.0     0.0     0.0   30.0  "\n"
+    0.0    15.0     0.0   30.0  "\n"
+    7.0    39.5    24.6   15.0  "One"
+   87.0    39.5     5.9   15.0  "  "
+   92.9    39.5    23.9   15.0  "Two"
+  167.0    39.5     5.9   15.0  "  "
+  172.9    39.5    33.6   15.0  "Three"
+    7.0    63.5     6.6   15.0  "a"
+   87.0    63.5     5.9   15.0  "  "
+   92.9    63.5     7.6   15.0  "b"
+  167.0    63.5     5.9   15.0  "  "
+  172.9    63.5     6.0   15.0  "c"

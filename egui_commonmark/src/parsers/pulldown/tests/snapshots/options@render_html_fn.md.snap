@@ -1,0 +1,14 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/options.rs
+expression: layout_table(layout)
+input_file: egui_commonmark/src/parsers/pulldown/tests/options/render_html_fn.md
+---
+      x       y       w      h  text
+    0.0     0.0    56.0   15.0  "Pins #52: "
+    0.0     0.0   169.6   15.0  "render_html_fn"
+    0.0     0.0   351.8   15.0  " renders the HTML block below."
+    0.0     0.0     0.0   30.0  "\n"
+    0.0    15.0     0.0   30.0  "\n"
+    0.0    30.0   174.2   15.0  "html \"<div>\\nHello\\n</div>\\n\""
+    0.0    30.0     0.0   30.0  "\n"
+    0.0    45.0   160.2   15.0  "This line is below the HTML."

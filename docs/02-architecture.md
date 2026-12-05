@@ -5,14 +5,7 @@ How a document is laid out is in [Rendering](03-rendering.md).
 
 ## The crates
 
-The workspace has three crates:
-
-- `egui_commonmark` is the crate an app depends on.
-  It holds `CommonMarkViewer` and the runtime parser.
-- `egui_commonmark_macros` is a proc macro crate.
-  It holds `commonmark!` and `commonmark_str!` and the generator behind them.
-- `egui_commonmark_backend` holds the code the other two share.
-
+[Features](01-features.md#what-the-crate-is) says what each of the three crates is.
 `egui_commonmark` depends on the backend, and on the macros through its `macros` feature.
 The macro crate depends on the backend too, and the backend depends on neither.
 
@@ -58,9 +51,8 @@ Each keeps its own state on top of that.
 Each has its own `Newline`, which sets the gaps between blocks, and its own `List`, which tracks the levels of nested lists.
 
 The two have drifted apart.
-The fork's layout fixes changed only the runtime parser, and the macros take none of the viewer's options.
-[#12](https://github.com/ahakkar/egui_commonmark/issues/12) brings the macros up to the parser's layout.
-Until then, a change to one of the two may need to be made in the other by hand.
+The fork's layout fixes changed only the runtime parser, and [#12](https://github.com/ahakkar/egui_commonmark/issues/12) brings the macros up to the parser's layout.
+[Merging upstream](05-merging-upstream.md#the-macros) says what that means for a merge.
 
 ## Features
 

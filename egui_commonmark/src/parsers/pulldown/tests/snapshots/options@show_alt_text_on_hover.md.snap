@@ -1,0 +1,11 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/options.rs
+expression: layout_table(layout)
+input_file: egui_commonmark/src/parsers/pulldown/tests/options/show_alt_text_on_hover.md
+---
+      x       y       w      h  text
+    0.0     0.0     0.0  115.0  "\n"
+    0.0   100.0     0.0   30.0  "\n"
+    0.0   115.0    56.0   15.0  "Pins #52: "
+    0.0   115.0   232.2   15.0  "show_alt_text_on_hover"
+    0.0   115.0   598.9   15.0  " shows the alt text of the image above while the pointer is on it."

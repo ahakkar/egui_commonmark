@@ -1,0 +1,9 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/options.rs
+expression: layout_table(layout)
+input_file: egui_commonmark/src/parsers/pulldown/tests/options/content_margin.md
+---
+      x       y       w      h  text
+   24.0    24.0    56.0   15.0  "Pins #52: "
+   24.0    24.0   169.6   15.0  "content_margin"
+   24.0    24.0   358.8   15.0  " sets the margin around the text."

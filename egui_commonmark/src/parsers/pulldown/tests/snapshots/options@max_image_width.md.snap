@@ -1,0 +1,14 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/options.rs
+expression: layout_table(layout)
+input_file: egui_commonmark/src/parsers/pulldown/tests/options/max_image_width.md
+---
+      x       y       w      h  text
+    0.0     0.0    56.0   15.0  "Pins #52: "
+    0.0     0.0   177.4   15.0  "max_image_width"
+    0.0     0.0   406.2   15.0  " lets an image be wider than the viewer."
+    0.0     0.0     0.0   30.0  "\n"
+    0.0    15.0     0.0   30.0  "\n"
+    0.0    30.0     0.0  115.0  "\n"
+    0.0   130.0     0.0   30.0  "\n"
+    0.0   145.0   161.4   15.0  "This line is below the image."

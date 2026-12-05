@@ -1,0 +1,16 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/options.rs
+expression: layout_table(layout)
+input_file: egui_commonmark/src/parsers/pulldown/tests/options/explicit_image_uri_scheme.md
+---
+      x       y       w      h  text
+    0.0     0.0    56.0   15.0  "Pins #52: "
+    0.0     0.0   255.7   15.0  "explicit_image_uri_scheme"
+    0.0     0.0   376.4   15.0  " keeps a URI without "
+    0.0     0.0   403.9   15.0  "://"
+    0.0     0.0   444.9   15.0  " as it is."
+    0.0     0.0     0.0   30.0  "\n"
+    0.0    15.0     0.0   30.0  "\n"
+    0.0    30.0     0.0   55.0  "\n"
+    0.0    70.0     0.0   30.0  "\n"
+    0.0    85.0   161.4   15.0  "This line is below the image."

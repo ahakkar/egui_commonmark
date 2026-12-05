@@ -1,0 +1,12 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/options.rs
+expression: layout_table(layout)
+input_file: egui_commonmark/src/parsers/pulldown/tests/options/enable_scroll_to_heading.md
+---
+      x       y       w      h  text
+    0.0     0.0    56.0   15.0  "Pins #52: "
+    0.0     0.0   247.9   15.0  "enable_scroll_to_heading"
+    0.0     0.0   471.3   15.0  " takes the ID out of the heading below."
+    0.0     0.0     0.0   30.0  "\n"
+    0.0    15.0     0.0   30.0  "\n"
+    0.0    30.0    66.8   21.0  "Heading"

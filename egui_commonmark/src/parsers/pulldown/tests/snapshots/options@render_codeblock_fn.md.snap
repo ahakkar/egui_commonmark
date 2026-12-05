@@ -1,0 +1,15 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/options.rs
+expression: layout_table(layout)
+input_file: egui_commonmark/src/parsers/pulldown/tests/options/render_codeblock_fn.md
+---
+      x       y       w      h  text
+    0.0     0.0    56.0   15.0  "Pins #52: "
+    0.0     0.0   208.8   15.0  "render_codeblock_fn"
+    0.0     0.0   489.4   15.0  " renders a code block in the language it is set for."
+    0.0     0.0     0.0   30.0  "\n"
+    0.0    15.0     0.0   30.0  "\n"
+    0.0    30.0    82.8   15.0  "chart \"1 2 3\\n\""
+    0.0    30.0     0.0   30.0  "\n"
+    0.0    45.0     0.0   30.0  "\n"
+    0.0    60.0   188.0   15.0  "This line is below the code block."

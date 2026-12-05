@@ -1,0 +1,29 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/snapshots.rs
+expression: rect_table(path)
+input_file: egui_commonmark/examples/markdown/definition_list.md
+---
+      x       y       w      h  text
+    0.0     0.0     0.0   30.0  "\n"
+    0.0    15.0   107.6   21.0  "Definition list"
+    0.0    15.0     0.0   36.0  "\n"
+    0.0    36.0     0.0   30.0  "\n"
+    0.0    51.0    40.1   15.0  "Term 1"
+    0.0    51.0     0.0   30.0  "\n"
+    0.0    66.0    11.8   15.0  "    "
+   11.8    66.0    68.1   15.0  "Definition 1"
+    0.0    66.0     0.0   30.0  "\n"
+    0.0    81.0     0.0   30.0  "\n"
+    0.0    96.0    40.1   15.0  "Term 2"
+    0.0    96.0     0.0   30.0  "\n"
+    0.0   111.0    11.8   15.0  "    "
+   11.8   111.0    68.1   15.0  "Definition 2"
+   11.8   111.0     0.0   30.0  "\n"
+   11.8   126.0     0.0   30.0  "\n"
+   20.0   143.0    70.4   15.0  "let x = 3"
+   11.8   141.0     0.0   35.0  "\n"
+   11.8   161.0     0.0   30.0  "\n"
+   11.8   176.0   180.7   15.0  "Third paragraph of definition 2."
+    0.0   111.0     0.0   95.0  "\n"
+    0.0   191.0     0.0   30.0  "\n"
+    0.0   206.0   374.1   15.0  "An easy way to have indentation without the bullet points of lists"

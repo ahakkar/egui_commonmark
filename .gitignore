@@ -1,3 +1,5 @@
 **/target
 egui_commonmark_macros/wip/
 lcov.info
+*.snap.new
+*.pending-snap

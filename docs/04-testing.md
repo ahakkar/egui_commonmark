@@ -174,3 +174,22 @@ A new advisory against a crate already in the graph then fails the weekly run an
 
 When an advisory fails, update the crate with `cargo update -p <crate>` if a fixed version exists.
 Otherwise open an issue, and add the advisory's ID to `ignore` in `[advisories]` with a comment that links the issue.
+
+## The Rust version
+
+`rust-version` in `Cargo.toml` is the oldest Rust the crates build with.
+It follows egui's `rust-version`, so it goes up when an egui bump raises egui's.
+`rust-toolchain` pins the Rust that CI and local builds use, which can be newer.
+
+The `msrv` job in `.github/workflows/rust.yml` reads `rust-version` with `cargo metadata`, installs that version and runs `cargo msrv`.
+`msrv` is an alias in `.cargo/config.toml` for `cargo check` of the libraries with the features CI checks.
+It leaves out the tests, the examples and the dev-dependencies, because users of the crates don't build them.
+The job fails when the libraries use a feature or an API from a newer Rust than `rust-version`.
+
+While `rust-toolchain` pins the same version, every job builds with it, and the `msrv` job checks nothing the others don't.
+
+To run the check locally, give `cargo` the version in `rust-version`, here 1.95:
+
+```sh
+cargo +1.95 msrv
+```

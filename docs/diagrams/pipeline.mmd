@@ -1,0 +1,24 @@
+flowchart TD
+    markdown["Markdown text"]
+    events["pulldown-cmark's events, each with its source bytes"]
+
+    subgraph parser["Runtime parser"]
+        state["State: the text style, the open link, image or code block, the list levels"]
+        containers["Containers: list items, definitions, block quotes and tables collect their events"]
+        newline["Newline: rows and gaps between blocks"]
+    end
+
+    subgraph backend["egui_commonmark_backend"]
+        elements["Elements: labels with search highlights, markers, quotes, code blocks, rules"]
+    end
+
+    ui["egui's Ui: a wrapping row layout"]
+
+    markdown -->|"parsed every frame"| events
+    events --> state
+    events --> containers
+    containers -->|"draws them in a Ui of its own"| state
+    state --> newline
+    state --> elements
+    newline -->|"ends rows, adds gaps"| ui
+    elements --> ui

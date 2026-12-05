@@ -38,7 +38,9 @@ Git ignores `docs/*.pdf`. Typst can't list a directory, so `docs/egui_commonmark
 names each chapter in order, and a new chapter adds its line there. A diagram is a
 Mermaid file such as `docs/diagrams/pipeline.mmd`, which a chapter draws with
 `<!--raw-typst #diagram("pipeline", [Caption.]) -->` and refers to with
-`<!--raw-typst #ref(<fig-pipeline>)-->`.
+`<!--raw-typst #ref(<fig-pipeline>)-->`. `#diagram` also takes a `height:`, which
+sets how large a tall diagram is drawn, and `wide: true`, which lets a wide one,
+such as a sequence diagram, run into the side margins.
 
 ## Workflow
 

@@ -7,7 +7,7 @@ This chapter says how the runtime parser turns Markdown into widgets, how it spa
 
 Each frame, the viewer parses the whole document again and draws it as it goes, as <!--raw-typst #ref(<fig-pipeline>)--> shows.
 
-<!--raw-typst #diagram("pipeline", [From Markdown to egui's widgets, every frame.]) -->
+<!--raw-typst #diagram("pipeline", [From Markdown to egui's widgets, every frame.], height: 16cm) -->
 
 <!--typst-begin-exclude-->
 The diagram is [`diagrams/pipeline.mmd`](diagrams/pipeline.mmd).
@@ -98,7 +98,7 @@ Other things also settle over more than one frame:
 Without the viewport cache, it draws the whole document every frame and egui clips what is out of view.
 With it, it draws only the blocks near the view, as <!--raw-typst #ref(<fig-viewport>)--> shows.
 
-<!--raw-typst #diagram("viewport", [A frame of show_scrollable, with and without the viewport cache.]) -->
+<!--raw-typst #diagram("viewport", [A frame of show_scrollable, with and without the viewport cache.], height: 22cm) -->
 
 <!--typst-begin-exclude-->
 The diagram is [`diagrams/viewport.mmd`](diagrams/viewport.mmd).
@@ -150,7 +150,7 @@ The search uses them to find the part of the source at the top of the view.
 The search runs in the app's code, in the cache and in the viewer, over several frames, as <!--raw-typst #ref(<fig-search>)--> shows.
 The search bugs, such as [#65](https://github.com/ahakkar/egui_commonmark/issues/65), [#66](https://github.com/ahakkar/egui_commonmark/issues/66), [#67](https://github.com/ahakkar/egui_commonmark/issues/67), [#73](https://github.com/ahakkar/egui_commonmark/issues/73) and [#75](https://github.com/ahakkar/egui_commonmark/issues/75), can be checked against it.
 
-<!--raw-typst #diagram("search", [A search across frames, with and without the viewport cache.], height: 14cm) -->
+<!--raw-typst #diagram("search", [A search across frames, with and without the viewport cache.], height: 14.5cm, wide: true) -->
 
 <!--typst-begin-exclude-->
 The diagram is [`diagrams/search.mmd`](diagrams/search.mmd).

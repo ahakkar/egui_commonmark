@@ -6,8 +6,8 @@ The chapters in `docs/`. Read the one the task needs.
 
 - [Testing](docs/04-testing.md): how to measure coverage, the floor CI checks, and
   the layout snapshots.
-- [Merging upstream](docs/05-merging-upstream.md): how to merge `upstream/master`
-  and keep the fork's changes.
+- [Merging upstream](docs/05-merging-upstream.md): how to merge `upstream/master`,
+  keep the fork's changes, and record what a merge cost.
 
 The chapters have one sentence per line, so a diff shows the sentences that changed.
 [rumdl](https://github.com/rvben/rumdl) checks the Markdown in `docs/` only, with the

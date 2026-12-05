@@ -20,5 +20,8 @@
 )
 
 // Typst can't list a directory, so each chapter is named here in order.
+#md("01-features.md")
+#md("02-architecture.md")
+#md("03-rendering.md")
 #md("04-testing.md")
 #md("05-merging-upstream.md")

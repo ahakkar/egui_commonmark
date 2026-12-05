@@ -71,6 +71,7 @@ The fork bumps egui itself only when upstream lags behind an egui release the fo
 
 Dependabot (`.github/dependabot.yml`) waits 30 days after an egui release before it opens a PR for `egui`, `egui_extras` and `eframe`, in one group.
 If an upstream merge brings the bump in by then, no PR appears.
+The wait is the cooldown all crates get, described in [Dependabot's PRs](#dependabots-prs).
 When the bot's egui PR conflicts with an upstream merge that is still open, close the bot's PR and finish the merge.
 
 ## Dependabot's PRs
@@ -79,6 +80,11 @@ Dependabot opens PRs every Monday for the `cargo` dependencies and the GitHub Ac
 `.github/CODEOWNERS` requests a review on each.
 A PR whose CI passes is squash-merged like any other.
 A major bump that needs code changes gets an issue, and the change goes on that issue's branch.
+
+Dependabot proposes a crate version 30 days after it's published, and a GitHub Action release after 7 days.
+A bad or compromised release can be yanked in that time.
+One cooldown covers all crates, because one entry in `dependabot.yml` can't give egui and the other crates different days.
+Security updates for an advisory don't wait.
 
 Dependabot bumps only the direct dependencies.
 `rust-toolchain` is bumped by hand, since it matches `rust-version`.

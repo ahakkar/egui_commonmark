@@ -4,8 +4,8 @@
 
 The chapters in `docs/`. Read the one the task needs.
 
-- [Testing](docs/04-testing.md): how to measure coverage, the floor CI checks, and
-  the layout snapshots.
+- [Testing](docs/04-testing.md): how to measure coverage, the floor CI checks, the
+  layout snapshots, and the dependency checks with cargo-deny.
 - [Merging upstream](docs/05-merging-upstream.md): how to merge `upstream/master`,
   keep the fork's changes, record what a merge cost, and handle egui bumps and
   Dependabot's PRs.
@@ -40,6 +40,7 @@ pinned in CI, which runs `rumdl check`.
   cargo clippy --all-targets -- -Dwarnings
   cargo lint -- -Dwarnings
   cargo test --features macros
+  cargo deny check
   rumdl check
   ```
 

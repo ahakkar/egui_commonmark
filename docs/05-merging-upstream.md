@@ -98,6 +98,7 @@ git ls-files -z '*.rs' | xargs -0 --no-run-if-empty unclump
 cargo clippy --all-targets -- -Dwarnings
 cargo lint -- -Dwarnings
 cargo test --features macros
+cargo deny check
 rumdl check
 ```
 

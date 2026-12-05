@@ -1,0 +1,50 @@
+# cargo-deny checks the dependency graph: `cargo deny check`.
+# docs/04-testing.md says how to run it and how CI does.
+
+[graph]
+# The features CI checks, the same set as the `lint` and `cov` aliases in
+# .cargo/config.toml.
+no-default-features = true
+features = [
+    "pulldown_cmark",
+    "better_syntax_highlighting",
+    "macros",
+    "embedded_image",
+    "regex",
+]
+
+[advisories]
+# A yanked version in Cargo.lock fails the check.
+yanked = "deny"
+
+[licenses]
+# Each crate's license expression must be satisfied by these.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "Zlib",
+    "Unicode-3.0",
+    # egui's default fonts, in epaint_default_fonts.
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
+]
+confidence-threshold = 0.9
+
+[bans]
+# Two versions of a crate only warn: the current ones come from egui, winit and
+# their platform crates.
+multiple-versions = "warn"
+# Counts dev-dependencies too, as `cargo tree --duplicate` does. Without it, a
+# second fancy-regex that only a dev-dependency brings in passes.
+multiple-versions-include-dev = true
+wildcards = "deny"
+deny = [
+    # syntect and the regex feature must share one fancy-regex.
+    { crate = "fancy-regex", deny-multiple-versions = true },
+]
+
+[sources]
+# Crates come only from crates.io.
+unknown-registry = "deny"
+unknown-git = "deny"

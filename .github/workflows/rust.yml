@@ -24,16 +24,6 @@ jobs:
     - name: Clippy all features
       run: cargo lint -- -Dwarnings
 
-    - name: Check for duplicate fancy-regex artifacts
-      run: |
-        if cargo tree --duplicate --no-default-features --features pulldown_cmark,better_syntax_highlighting,macros,embedded_image,regex | grep -q "fancy-regex"; then
-          echo "ERROR: Duplicate versions of 'fancy-regex' detected in the dependency graph!"
-          cargo tree  --duplicate --no-default-features --features pulldown_cmark,better_syntax_highlighting,macros,embedded_image,regex | grep "fancy-regex"
-          exit 1
-        else
-          echo "Success: No duplicate 'fancy-regex' artifacts found."
-        fi
-
     - name: Cargo fmt
       run: cargo fmt --check -q
 
@@ -48,6 +38,21 @@ jobs:
 
     - name: Test
       run: cargo test --features macros
+
+  # Licenses, duplicate crates and sources, with the settings in deny.toml.
+  # Advisories run in advisories.yml.
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install cargo-deny
+      uses: taiki-e/install-action@v2
+      with:
+        tool: cargo-deny@0.22.3
+
+    - name: Dependency check
+      run: cargo deny check bans licenses sources
 
   coverage:
     runs-on: ubuntu-latest

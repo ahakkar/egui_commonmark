@@ -15,24 +15,20 @@ The second writes lcov for an editor to show, and Git ignores `lcov.info`.
 
 ### The floor
 
-The `coverage` job in `.github/workflows/rust.yml` runs the same tests and fails when line coverage is below `COVERAGE_FLOOR`, set in the job's `env`.
+The `coverage` job in `.github/workflows/rust.yml` runs the same tests and fails when line coverage is below `COVERAGE_FLOOR` or region coverage is below `REGION_FLOOR`, both set in the job's `env`.
 The job's summary lists the coverage of each file.
 
-A PR that adds tests raises the floor to the new total, rounded down to a whole percent, until it reaches 90.
-To see the total, run `cargo cov` and read the lines column of the `TOTAL` row.
+A PR that adds tests raises each floor to the new total, rounded down to a whole percent, until it reaches 90.
+`cargo cov` reports the totals in the lines and regions columns of the `TOTAL` row.
 
-### The region floor
+### Regions
 
-The same job also fails when region coverage is below `REGION_FLOOR`.
 A region is a span of code that LLVM counts on its own, such as one arm of an `if`, the right side of `&&` or the early return of a `?`.
 A line counts as covered when any region on it runs, so `let x = a.ok_or(e)?;` is covered even when no test takes the error path.
 Region coverage counts that return as missed.
 
 Branch coverage would be stricter still, but cargo-llvm-cov measures it only on nightly, and the toolchain is stable.
 Regions don't count the branch an `if` without an `else` takes when its condition is false, because that branch has no code.
-
-A PR that adds tests raises the region floor as it does the line floor.
-To see the total, read the regions column of the `TOTAL` row.
 
 ### The features
 
@@ -107,7 +103,7 @@ let frames = run(setup, vec![Vec::new(), press, release, Vec::new()], show);
 ```
 
 The first frame sends no events, because egui finds the widget under the pointer from the frame before.
-Egui paints a scroll two frames after the frame that asks for it, so a scrolling test runs those frames before it reads the offset.
+A scrolling test runs the two frames egui takes to paint a scroll, as [Rendering](03-rendering.md#the-first-frame) says, before it reads the offset.
 The scrolling tests turn the scroll animation off and read the offset from how far a piece of text moved from where an unscrolled render paints it.
 
 ### Running and reviewing
@@ -131,17 +127,16 @@ When it shouldn't, the diff shows which text moved and by how much.
 
 ## Search tests
 
+The search tests build only with the `regex` feature, which `egui_commonmark` enables by default, so `cargo test --features macros` runs them.
+
 The backend's search has unit tests that run without a viewer.
 `tests.rs` in `egui_commonmark_backend/src/misc/` checks the regex built from the query and its `SearchOptions`, and the source ranges `update_search_matches` finds in plain text, across inline formatting, and in block quotes and alerts.
 `tests.rs` in `egui_commonmark_backend/src/pulldown/` checks how `SearchCache` moves between matches and converts between byte offsets and virtual y.
 Each is a child module of the file it tests, so it can call private functions such as `build_search_regex`.
-
-Both build only with the `regex` feature, which `egui_commonmark` enables by default, so `cargo test --features macros` runs them.
-The tests in `search.rs` check how a match is highlighted in a run of text.
+The tests in the backend's `search.rs` check how a match is highlighted in a run of text.
 
 `search.rs` in `egui_commonmark/src/parsers/pulldown/tests/` renders a search with the viewer and reads the painted galleys, because the layout snapshots hold only text rects.
 It checks the background of each match and of the active match in a paragraph, a link, a code block and an alert title, the theme's default colours, and the stroke around an image whose alt text has a match.
-It builds only with the `regex` feature.
 
 The scrolling tests are in the same `search.rs`.
 They use `run` from `rects.rs` to show a search with `show_with_id` in a scroll area and with `show_scrollable`, with and without the viewport cache, and to send keys that scroll.
@@ -185,8 +180,6 @@ The `msrv` job in `.github/workflows/rust.yml` reads `rust-version` with `cargo 
 `msrv` is an alias in `.cargo/config.toml` for `cargo check` of the libraries with the features CI checks.
 It leaves out the tests, the examples and the dev-dependencies, because users of the crates don't build them.
 The job fails when the libraries use a feature or an API from a newer Rust than `rust-version`.
-
-While `rust-toolchain` pins the same version, every job builds with it, and the `msrv` job checks nothing the others don't.
 
 To run the check locally, give `cargo` the version in `rust-version`, here 1.95:
 

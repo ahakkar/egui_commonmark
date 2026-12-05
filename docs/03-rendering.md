@@ -73,7 +73,6 @@ Some blocks follow rules of their own:
 - An alert's title acts as a block of its own, a gap above the alert's content.
 - The last event of the document doesn't end its row, so the document doesn't end with an empty row.
 
-The spacing stays in text, without a diagram, because a diagram draws rows and gaps poorly.
 The layout snapshots pin the result, as [Testing](04-testing.md#layout-snapshots) says, and the issues that changed the spacing, such as [#3](https://github.com/ahakkar/egui_commonmark/issues/3) and [#8](https://github.com/ahakkar/egui_commonmark/issues/8), say why each rule is there.
 
 ## The first frame
@@ -90,7 +89,7 @@ The tests that read the layout run two frames, so that they read a laid-out tabl
 Other things also settle over more than one frame:
 
 - An image is 0 px tall until its texture has loaded, and the image loader asks for a repaint when it has.
-- egui applies a scroll a frame or two after the frame that asks for it, as [Testing](04-testing.md) says.
+- egui paints a scroll two frames after the frame that asks for it.
 
 ## show_scrollable and the viewport cache
 
@@ -148,7 +147,6 @@ The search uses them to find the part of the source at the top of the view.
 ## Search
 
 The search runs in the app's code, in the cache and in the viewer, over several frames, as <!--raw-typst #ref(<fig-search>)--> shows.
-The search bugs, such as [#65](https://github.com/ahakkar/egui_commonmark/issues/65), [#66](https://github.com/ahakkar/egui_commonmark/issues/66), [#67](https://github.com/ahakkar/egui_commonmark/issues/67), [#73](https://github.com/ahakkar/egui_commonmark/issues/73) and [#75](https://github.com/ahakkar/egui_commonmark/issues/75), can be checked against it.
 
 <!--raw-typst #diagram("search", [A search across frames, with and without the viewport cache.], height: 14.5cm, wide: true) -->
 
@@ -158,10 +156,9 @@ The diagram is [`diagrams/search.mmd`](diagrams/search.mmd).
 
 ### Finding the matches
 
-The app sets the query with `search_query_mut` and the options with `search_options_mut`, and calls `update_search_matches` with the document's text.
-`update_search_matches`, in the backend's `misc.rs`, parses the text with the viewer's options and searches only the text the viewer draws.
-It joins the text and inline code of a paragraph into one run, with a soft break as a space, so that a match can cross a change of style.
-Each match becomes a range of bytes in the source.
+`update_search_matches`, in the backend's `misc.rs`, parses the text with the viewer's options and collects the text the viewer would draw.
+It joins the text and inline code of a paragraph into one run, with a soft break as a space.
+It searches that text, and each match becomes a range of bytes in the source.
 The marker of an alert, such as `[!NOTE]`, is searched as the title the viewer draws instead.
 
 It then makes the first match at or after an anchor the active one, and asks for a scroll to it.
@@ -182,7 +179,7 @@ A frame of `show_scrollable` that does a full render to record split points does
 
 ### Scrolling to the active match
 
-`go_to_match` makes the next or the previous match active, wrapping around, and asks for a scroll to it.
+`go_to_match` asks for a scroll to the match it makes active.
 The request waits in the `SearchCache`, and the next frame takes it before it draws anything.
 
 When the whole document is drawn, the label that draws the active match scrolls it to the middle of the view, and the request is done.
@@ -195,7 +192,7 @@ If the match still isn't drawn, the frame asks again, up to 8 times, and then dr
 
 ### Following the user's scrolling
 
-Each frame, after it shows the document, the app calls `sync_active_match` after `show_with_id`, or `sync_scrollable_active_match` after `show_scrollable`, with whether the user scrolled.
+The app calls `sync_active_match` or `sync_scrollable_active_match` each frame, with whether the user scrolled.
 While the active match is still in view, neither changes it.
 
 - `sync_active_match` makes the first match at or below the top of the view the active one, from the positions the frame stored.
@@ -208,11 +205,12 @@ After `go_to_match`, they leave it until the user scrolls.
 
 ## The macros
 
-The macro generator walks the same events at compile time and emits calls to the same elements, but its layout differs from the runtime parser's:
+The macro generator's layout differs from the runtime parser's:
 
 - Its `Newline` is the older model: a block adds a line break before it and one after it, with flags that turn them off, such as in a list.
   It has no rows with content and no gaps that wait for the next block.
-- It doesn't have the fork's layout fixes, such as the spacing of lists and block quotes, `list_item_spacing`, list item text level with its marker, or the table header fill.
+- It doesn't have the fork's layout fixes, such as the spacing of lists and block quotes, or list item text level with its marker.
+- It takes none of the viewer's options and has no render hooks.
 - It draws the whole document, with no viewport cache and no search.
 
 [#12](https://github.com/ahakkar/egui_commonmark/issues/12) lists each difference and brings the macros up to the runtime parser's layout.

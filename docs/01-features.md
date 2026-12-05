@@ -62,7 +62,8 @@ The app builds the search bar: a text field for the query, toggles for the optio
 
 After the query or the options change, the app calls `update_search_matches` with the document's text.
 `go_to_match` moves to the previous or the next match and scrolls it into view.
-`sync_active_match` and `sync_scrollable_active_match` make the match nearest the view the active one after the user scrolls.
+`go_to_match` wraps around at either end.
+`sync_active_match`, after `show_with_id`, and `sync_scrollable_active_match`, after `show_scrollable`, make the match nearest the view the active one after the user scrolls.
 
 `SearchOptions` has three flags:
 
@@ -113,13 +114,13 @@ Inline HTML is always drawn as text.
 `CommonMarkViewer` is a builder: the app sets options on it and calls one of these to show the document.
 
 - `show` draws the document in the current `Ui`.
-- `show_with_id` does the same and keeps track of where the document is in the view, so that a new search starts from what is on screen.
+- `show_with_id` does the same and keeps track of where the document is in the view, for the search.
 - `show_scrollable` draws the document in a scroll area.
   `CommonMarkScrollOptions` sets the scroll area's options, and `viewport_cache` draws only the part that is in view, for large documents.
 - `show_mut` takes the Markdown as `&mut String` and writes a task list checkbox the user toggles back into it.
 
 The macros draw a document fixed at compile time, from a string with `commonmark!` or from a file with `commonmark_str!`.
-They take none of the viewer's options and have no search and no render hooks.
+[Rendering](03-rendering.md#the-macros) says what they lack.
 
 A link hook catches a click on a link to a given destination, so the app can handle it, for example to open another page of a book, instead of opening the link.
 `CommonMarkCache::add_link_hook` adds one and `get_link_hook` says whether its link was clicked when the document was last shown.
@@ -131,7 +132,6 @@ With `enable_scroll_to_heading`, a link to `#id` scrolls to the heading with tha
 ## The fork's options
 
 The fork adds these options to `CommonMarkViewer`.
-They work in the viewer only, not in the macros.
 
 - `list_item_spacing` sets the gap between the items of a tight list, as a fraction of a row of body text.
   It is `0.0` by default, and `0.25` gives GitHub's gap.

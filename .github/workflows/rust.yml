@@ -11,6 +11,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+
+    # Restores the registry, the compiled dependencies in target/ and the binaries
+    # `cargo install` put in ~/.cargo/bin from the last run, and saves them after
+    # this one. A PR reads the cache that runs on master save.
+    - uses: Swatinem/rust-cache@v2
+
     - name: Clippy
       run: cargo clippy --all-targets -- -Dwarnings
 
@@ -55,6 +61,11 @@ jobs:
       REGION_FLOOR: 89
     steps:
     - uses: actions/checkout@v4
+
+    # Restores the registry, the compiled dependencies in target/ and the binaries
+    # `cargo install` put in ~/.cargo/bin from the last run, and saves them after
+    # this one. A PR reads the cache that runs on master save.
+    - uses: Swatinem/rust-cache@v2
 
     # Here and not in rust-toolchain, so local builds don't download it.
     - name: Install llvm-tools

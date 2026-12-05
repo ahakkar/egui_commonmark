@@ -1,5 +1,19 @@
 # Notes for agents
 
+## Docs
+
+The chapters in `docs/`. Read the one the task needs.
+
+- [Merging upstream](docs/05-merging-upstream.md): how to merge `upstream/master`
+  and keep the fork's changes.
+
+The chapters have one sentence per line, so a diff shows the sentences that changed.
+[rumdl](https://github.com/rvben/rumdl) checks the Markdown in `docs/` only, with the
+settings in `.rumdl.toml`: `rumdl check` checks and `rumdl fmt` fixes what it can.
+It reports a line with more than one sentence but doesn't split it, so split those
+by hand. Install it with `cargo install --locked rumdl --version 0.3.10`, the version
+pinned in CI, which runs `rumdl check`.
+
 ## CHANGELOG entries
 
 State what changed, not why. Leave explanations, background and how-to-use notes

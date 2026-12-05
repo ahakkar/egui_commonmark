@@ -25,6 +25,9 @@ It reports a line with more than one sentence but doesn't split it, so split tho
 by hand. Install it with `cargo install --locked rumdl --version 0.3.10`, the version
 pinned in CI, which runs `rumdl check`.
 
+`docs/reviews/` isn't a chapter: it holds the prompts for reviewing the docs and
+the reviews made with them.
+
 ### The PDF
 
 [Typst](https://typst.app) builds the chapters into one PDF. Build it only when

@@ -73,6 +73,7 @@ fn row_fills(
     (row_fills, ctx.global_style().visuals.grid_stripe_fill())
 }
 
+/// Pins #14.
 #[test]
 fn default_table_is_striped_without_a_header_fill() {
     for theme in [Theme::Light, Theme::Dark] {
@@ -81,6 +82,7 @@ fn default_table_is_striped_without_a_header_fill() {
     }
 }
 
+/// Pins #14.
 #[test]
 fn header_fill_follows_the_theme_and_moves_the_stripes_down() {
     let viewer = || {
@@ -98,6 +100,7 @@ fn header_fill_follows_the_theme_and_moves_the_stripes_down() {
     }
 }
 
+/// Pins #14.
 #[test]
 fn header_fill_of_the_other_theme_is_not_used() {
     let (fills, stripe) = row_fills(Theme::Dark, || {
@@ -111,6 +114,7 @@ fn header_fill_of_the_other_theme_is_not_used() {
     assert_eq!(fills, [None, Some(stripe), None, Some(stripe), None]);
 }
 
+/// Pins #14.
 #[test]
 fn unstriped_table_has_no_body_fill() {
     let (fills, _) = row_fills(Theme::Light, || {
@@ -250,6 +254,7 @@ fn assert_fill_ends_between(fill: &RectShape, header: Rect, body: Rect) {
     );
 }
 
+/// Pins #20.
 #[test]
 fn header_fill_reaches_the_border() {
     for theme in [Theme::Light, Theme::Dark] {
@@ -260,6 +265,7 @@ fn header_fill_reaches_the_border() {
     }
 }
 
+/// Pins #20.
 #[test]
 fn header_fill_of_a_narrow_table_stays_inside_the_border() {
     // `B` is narrower than the grid's `min_col_width`
@@ -269,6 +275,7 @@ fn header_fill_of_a_narrow_table_stays_inside_the_border() {
     assert_fill_ends_between(fill, rendered.text("A"), rendered.text("1"));
 }
 
+/// Pins #20.
 #[test]
 fn header_fill_of_a_table_in_a_block_quote_reaches_the_border() {
     let rendered = render(
@@ -282,6 +289,7 @@ fn header_fill_of_a_table_in_a_block_quote_reaches_the_border() {
     assert_fill_ends_between(fill, rendered.text("A"), rendered.text("1"));
 }
 
+/// Pins #20.
 #[test]
 fn header_fill_of_a_scrolling_table_reaches_the_border() {
     let wide = "word ".repeat(40);
@@ -301,6 +309,7 @@ fn header_fill_of_a_scrolling_table_reaches_the_border() {
     assert_fill_ends_between(fill, rendered.text("A"), rendered.text("1"));
 }
 
+/// Pins #20.
 #[test]
 fn header_is_filled_on_the_first_frame() {
     // On the first frame the grid hasn't recorded its row heights yet

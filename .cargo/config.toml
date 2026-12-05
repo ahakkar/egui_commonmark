@@ -1,0 +1,5 @@
+[alias]
+# Line coverage with the features CI checks. The coverage job in
+# .github/workflows/rust.yml runs this alias, so the two can't drift apart.
+# `cargo cov --html` writes target/llvm-cov/html/index.html.
+cov = "llvm-cov --workspace --no-default-features --features pulldown_cmark,better_syntax_highlighting,macros,embedded_image,regex"

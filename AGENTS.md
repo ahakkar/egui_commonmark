@@ -4,6 +4,7 @@
 
 The chapters in `docs/`. Read the one the task needs.
 
+- [Testing](docs/04-testing.md): how to measure coverage, and the floor CI checks.
 - [Merging upstream](docs/05-merging-upstream.md): how to merge `upstream/master`
   and keep the fork's changes.
 

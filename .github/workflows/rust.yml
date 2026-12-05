@@ -42,6 +42,37 @@ jobs:
     - name: Test
       run: cargo test --features macros
 
+  coverage:
+    runs-on: ubuntu-latest
+    env:
+      # Line coverage, in percent, below which the job fails. A PR that adds tests
+      # raises it, until it reaches 90.
+      COVERAGE_FLOOR: 67
+    steps:
+    - uses: actions/checkout@v4
+
+    # Here and not in rust-toolchain, so local builds don't download it.
+    - name: Install llvm-tools
+      run: rustup component add llvm-tools-preview
+
+    - name: Install cargo-llvm-cov
+      uses: taiki-e/install-action@cargo-llvm-cov
+
+    # `cov` is the alias in .cargo/config.toml, with the features CI checks.
+    - name: Run tests with coverage
+      run: cargo cov --no-report
+
+    - name: Coverage summary
+      run: |
+        {
+          echo '```'
+          cargo llvm-cov report --summary-only
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Coverage floor
+      run: cargo llvm-cov report --fail-under-lines "$COVERAGE_FLOOR"
+
   docs:
     runs-on: ubuntu-latest
     env:

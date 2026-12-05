@@ -17,6 +17,21 @@ It reports a line with more than one sentence but doesn't split it, so split tho
 by hand. Install it with `cargo install --locked rumdl --version 0.3.10`, the version
 pinned in CI, which runs `rumdl check`.
 
+### The PDF
+
+[Typst](https://typst.app) builds the chapters into one PDF. Build it only when
+asked, from the repository root:
+
+```sh
+typst compile --root . docs/egui_commonmark.typ docs/egui_commonmark.pdf
+```
+
+Git ignores `docs/*.pdf`. Typst can't list a directory, so `docs/egui_commonmark.typ`
+names each chapter in order, and a new chapter adds its line there. A diagram is a
+Mermaid file such as `docs/diagrams/pipeline.mmd`, which a chapter draws with
+`<!--raw-typst #diagram("pipeline", [Caption.]) -->` and refers to with
+`<!--raw-typst #ref(<fig-pipeline>)-->`.
+
 ## Workflow
 
 - The spec is in `docs/`, in the chapters before 04. When planned work doesn't

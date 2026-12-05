@@ -4,7 +4,8 @@
 
 The chapters in `docs/`. Read the one the task needs.
 
-- [Testing](docs/04-testing.md): how to measure coverage, and the floor CI checks.
+- [Testing](docs/04-testing.md): how to measure coverage, the floor CI checks, and
+  the layout snapshots.
 - [Merging upstream](docs/05-merging-upstream.md): how to merge `upstream/master`,
   keep the fork's changes, and record what a merge cost.
 
@@ -58,6 +59,13 @@ but most need only a sentence or two.
   doc comment: `/// Pins #22.`, or `/// Pins #3 and #22.` for a test that pins
   several. A change that makes an existing test check its new behaviour adds its
   issue to that test's line.
+- Layout snapshots: `cargo insta test --features macros` runs the tests and saves
+  the snapshots that changed, and `cargo insta review` shows each diff and accepts
+  or rejects it. Accept a change only when the layout should change. Install
+  [cargo-insta](https://crates.io/crates/cargo-insta) with
+  `cargo install --locked cargo-insta --version 1.49.0`. The
+  [Testing](docs/04-testing.md) chapter says what a snapshot holds and how to add
+  an input.
 
 ## Formatting
 

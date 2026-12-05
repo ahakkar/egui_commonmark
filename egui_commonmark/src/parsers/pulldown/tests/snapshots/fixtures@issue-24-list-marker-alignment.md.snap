@@ -1,0 +1,22 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/snapshots.rs
+expression: rect_table(path)
+input_file: egui_commonmark/src/parsers/pulldown/tests/layout/issue-24-list-marker-alignment.md
+---
+      x       y       w      h  text
+    0.0     0.0   239.6   15.0  "Pins #24: bullets and task list checkboxes."
+    0.0     0.0     0.0   30.0  "\n"
+    0.0    15.0     0.0   30.0  "\n"
+    0.0    30.0     0.0   15.0  ""
+   15.8    30.0    95.0   15.0  "An open task"
+    0.0    30.0     0.0   30.0  "\n"
+    0.0    45.0     0.0   30.0  "\n"
+    0.0    60.0     0.0   15.0  ""
+   15.8    60.0    87.6   15.0  "A done task"
+    0.0    60.0     0.0   30.0  "\n"
+    0.0    75.0     0.0   30.0  "\n"
+    0.0    90.0     0.0   15.0  ""
+   15.8    90.0   206.6   15.0  "A list item followed by a code block:"
+   15.8    90.0     0.0   30.0  "\n"
+   15.8   105.0     0.0   30.0  "\n"
+   24.0   122.0    31.3   15.0  "code"

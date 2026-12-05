@@ -1,0 +1,23 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/snapshots.rs
+expression: rect_table(path)
+input_file: egui_commonmark/src/parsers/pulldown/tests/layout/issue-07-painted-copy-icon.md
+---
+      x       y       w      h  text
+    0.0     0.0   435.9   15.0  "Pins #7: the copy icon is painted, and tight list items have no gap by default."
+    0.0     0.0     0.0   30.0  "\n"
+    0.0    15.0     0.0   30.0  "\n"
+    0.0    30.0   352.3   15.0  "The copy button of a code block is painted, so it adds no text:"
+    0.0    30.0     0.0   30.0  "\n"
+    0.0    45.0     0.0   30.0  "\n"
+    8.0    62.0   101.8   15.0  "let x = 3.14;"
+    0.0    60.0     0.0   35.0  "\n"
+    0.0    80.0     0.0   30.0  "\n"
+    0.0    95.0     0.0   15.0  ""
+   15.8    95.0    59.2   15.0  "A tight list"
+    0.0    95.0     0.0   30.0  "\n"
+    0.0   110.0     0.0   15.0  ""
+   15.8   110.0    62.1   15.0  "has no gap"
+    0.0   110.0     0.0   30.0  "\n"
+    0.0   125.0     0.0   15.0  ""
+   15.8   125.0   103.1   15.0  "between its items"

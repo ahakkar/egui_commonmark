@@ -93,6 +93,23 @@ The image fixtures use URIs such as `sized://1000x100`, which a loader in `optio
 It renders a custom `AlertBundle` and an empty one, checks that `into_alerts` returns the alerts a bundle was built from, and renders an alert with `commonmark!`, which draws it with `alert_ui`.
 The macro test runs only with the `macros` feature.
 
+### Input tests
+
+`input.rs` in the same directory sends clicks, key presses and mouse wheel events to the viewer.
+It checks the link hooks, `scroll_to_heading`, `handle_keyboard_scrolling`, `apply_pending_scroll_delta`, `clear_viewer` and `clear_viewers`.
+
+`run` in `rects.rs` runs one frame for each item of a list of events, sends that item's events in it, and returns the shapes of each frame.
+The frames share the `CommonMarkCache` and egui's state, so a press in one frame and a release in the next make a click, and a key pressed in one frame scrolls the frames after it:
+
+```rust
+let [press, release] = click(pos, PointerButton::Primary);
+let frames = run(setup, vec![Vec::new(), press, release, Vec::new()], show);
+```
+
+The first frame sends no events, because egui finds the widget under the pointer from the frame before.
+Egui paints a scroll two frames after the frame that asks for it, so a scrolling test runs those frames before it reads the offset.
+The scrolling tests turn the scroll animation off and read the offset from how far a piece of text moved from where an unscrolled render paints it.
+
 ### Running and reviewing
 
 Install [cargo-insta](https://crates.io/crates/cargo-insta) with `cargo install --locked cargo-insta --version 1.49.0`.

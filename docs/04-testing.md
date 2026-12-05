@@ -148,3 +148,29 @@ They use `run` from `rects.rs` to show a search with `show_with_id` in a scroll 
 They check that `go_to_match` scrolls the active match to the middle of the viewport, also when the match is below the part the viewport cache has rendered.
 They check that `sync_active_match` and `sync_scrollable_active_match` keep the active match when the query changes and move it to the viewport when the user scrolls it out of view.
 They also check how many times the viewer asks again to scroll to an active match it doesn't find before it drops the request.
+
+## Dependency checks
+
+[cargo-deny](https://github.com/EmbarkStudios/cargo-deny) checks the dependency graph with the settings in `deny.toml`.
+Install it with `cargo install --locked cargo-deny --version 0.22.3`, the version CI pins.
+
+```sh
+cargo deny check
+```
+
+It checks the graph with the features CI checks, and it runs four checks:
+
+- `advisories`: no crate in `Cargo.lock` has a RustSec advisory or is a yanked version.
+- `bans`: the graph has only one version of `fancy-regex`, which syntect and the `regex` feature share.
+  Other crates with two versions only warn, because the current ones come from egui, winit and their platform crates.
+- `licenses`: each crate's license is in the `allow` list.
+- `sources`: each crate comes from crates.io.
+
+`cargo deny check bans` runs one of them.
+
+The `deny` job in `.github/workflows/rust.yml` runs `bans`, `licenses` and `sources` on every PR.
+`.github/workflows/advisories.yml` runs `advisories` on a PR or push that changes `Cargo.lock`, a `Cargo.toml` or `deny.toml`, and every Monday.
+A new advisory against a crate already in the graph then fails the weekly run and not unrelated PRs.
+
+When an advisory fails, update the crate with `cargo update -p <crate>` if a fixed version exists.
+Otherwise open an issue, and add the advisory's ID to `ignore` in `[advisories]` with a comment that links the issue.

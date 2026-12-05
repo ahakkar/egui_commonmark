@@ -1,0 +1,30 @@
+name: Advisories
+
+# Checks Cargo.lock against the RustSec advisory database, with the settings in
+# deny.toml. A PR runs it only when it changes the dependencies, so an advisory
+# published against a crate already in the graph doesn't fail unrelated PRs. The
+# weekly run catches those.
+on:
+  push:
+    branches: [ master ]
+    paths: [ Cargo.lock, '**/Cargo.toml', deny.toml, .github/workflows/advisories.yml ]
+  pull_request:
+    branches: [ master ]
+    paths: [ Cargo.lock, '**/Cargo.toml', deny.toml, .github/workflows/advisories.yml ]
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+jobs:
+  advisories:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install cargo-deny
+      uses: taiki-e/install-action@v2
+      with:
+        tool: cargo-deny@0.22.3
+
+    - name: Advisory check
+      run: cargo deny check advisories

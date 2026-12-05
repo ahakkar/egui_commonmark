@@ -87,6 +87,12 @@ An option that moves no text, such as a colour, has a test that reads the colour
 
 The image fixtures use URIs such as `sized://1000x100`, which a loader in `options.rs` serves as a blank image of that size, so that an image has a size without a decoder or a file.
 
+### Alert tests
+
+`alerts.rs` in the same directory checks the alerts.
+It renders a custom `AlertBundle` and an empty one, checks that `into_alerts` returns the alerts a bundle was built from, and renders an alert with `commonmark!`, which draws it with `alert_ui`.
+The macro test runs only with the `macros` feature.
+
 ### Running and reviewing
 
 Install [cargo-insta](https://crates.io/crates/cargo-insta) with `cargo install --locked cargo-insta --version 1.49.0`.

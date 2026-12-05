@@ -1,3 +1,4 @@
+mod alerts;
 mod list_marker;
 mod options;
 #[cfg(feature = "regex")]

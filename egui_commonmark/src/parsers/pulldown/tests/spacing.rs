@@ -1,3 +1,4 @@
+use super::rects::{layout_with, styled_layout_with};
 use crate::{CommonMarkCache, CommonMarkViewer};
 
 /// The rects of the text in `markdown`, as rendered.
@@ -12,52 +13,6 @@ fn spaced_layout(markdown: &str) -> Vec<(String, egui::Rect)> {
         || CommonMarkViewer::new().list_item_spacing(ITEM_GAP_ROWS),
         markdown,
     )
-}
-
-/// The rects of the text in `markdown`, as rendered by the viewer `viewer` makes.
-fn layout_with(
-    viewer: impl Fn() -> CommonMarkViewer<'static>,
-    markdown: &str,
-) -> Vec<(String, egui::Rect)> {
-    fn collect(shape: &egui::Shape, out: &mut Vec<(String, egui::Rect)>) {
-        match shape {
-            egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| collect(s, out)),
-            egui::Shape::Text(t) => {
-                out.push((
-                    t.galley.text().to_owned(),
-                    t.galley.rect.translate(t.pos.to_vec2()),
-                ));
-            }
-            _ => {}
-        }
-    }
-
-    let ctx = egui::Context::default();
-    ctx.set_fonts(egui::FontDefinitions::default());
-    let mut cache = CommonMarkCache::default();
-    let mut texts = Vec::new();
-
-    // The first pass only measures the tables
-    for _ in 0..2 {
-        let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                egui::Pos2::ZERO,
-                egui::vec2(800.0, 20000.0),
-            )),
-            ..Default::default()
-        };
-        let output = ctx.run_ui(input, |ui| {
-            viewer().show(ui, &mut cache, markdown);
-        });
-        texts.clear();
-        output
-            .shapes
-            .iter()
-            .for_each(|s| collect(&s.shape, &mut texts));
-        output.drop_without_applying_deltas();
-    }
-
-    texts
 }
 
 fn rect(texts: &[(String, egui::Rect)], text: &str) -> egui::Rect {
@@ -99,6 +54,20 @@ fn table_in_loose_list_item_is_spaced_as_at_top_level() {
     let list = layout("- Item\n\n  | Cell |\n  |---|\n  | x |\n\nAfter\n");
     assert_close(space(&list, "Item", "Cell"), space(&top, "Item", "Cell"));
     assert_close(space(&list, "x", "After"), space(&top, "x", "After"));
+}
+
+/// Without floating scroll bars, a table is as far from the paragraph below it as
+/// from the paragraph above it, with no band below its last row.
+///
+/// Pins #3.
+#[test]
+fn table_has_no_band_below_its_last_row_without_floating_scroll_bars() {
+    let doc = styled_layout_with(
+        |style| style.spacing.scroll = egui::style::ScrollStyle::solid(),
+        CommonMarkViewer::new,
+        "Before\n\n| Cell |\n|---|\n| x |\n\nAfter\n",
+    );
+    assert_close(space(&doc, "x", "After"), space(&doc, "Before", "Cell"));
 }
 
 /// Pins #3.

@@ -1,0 +1,23 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/snapshots.rs
+expression: rect_table(path)
+input_file: egui_commonmark/examples/markdown/headers.md
+---
+      x       y       w      h  text
+    0.0     0.0     0.0   30.0  "\n"
+    0.0    15.0    72.8   21.0  "Header 1"
+    0.0    15.0     0.0   36.0  "\n"
+    0.0    36.0     0.0   30.0  "\n"
+    0.0    51.0    69.5   20.0  "Header 2"
+    0.0    51.0     0.0   35.0  "\n"
+    0.0    71.0     0.0   30.0  "\n"
+    0.0    86.0    66.1   19.0  "Header 3"
+    0.0    86.0     0.0   34.0  "\n"
+    0.0   105.0     0.0   30.0  "\n"
+    0.0   120.0    62.7   18.0  "Header 4"
+    0.0   120.0     0.0   33.0  "\n"
+    0.0   138.0     0.0   30.0  "\n"
+    0.0   153.0    59.3   17.0  "Header 5"
+    0.0   153.0     0.0   32.0  "\n"
+    0.0   170.0     0.0   30.0  "\n"
+    0.0   185.0    56.0   16.0  "Header 6"

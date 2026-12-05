@@ -1,0 +1,18 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/snapshots.rs
+expression: rect_table(path)
+input_file: egui_commonmark/examples/markdown/embedded_image.md
+---
+      x       y       w      h  text
+    0.0     0.0     0.0   30.0  "\n"
+    0.0    15.0   140.5   21.0  "Embedded image"
+    0.0    15.0     0.0   36.0  "\n"
+    0.0    36.0     0.0   30.0  "\n"
+    0.0    51.0    76.2   15.0  "Requires the "
+    0.0    51.0   189.8   15.0  "embedded_image"
+    0.0    51.0   425.2   15.0  " feature to be enabled which will install a"
+    0.0    51.0   428.2   15.0  " "
+    0.0    51.0   551.0   15.0  "bytes loader globally."
+    0.0    51.0     0.0   30.0  "\n"
+    0.0    66.0     0.0   30.0  "\n"
+    0.0    81.0     6.0   15.0  "⚠\u{fe0f}"

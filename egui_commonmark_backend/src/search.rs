@@ -185,31 +185,31 @@ mod tests {
 
     #[test]
     fn no_overlap_yields_no_intervals() {
-        let ranges = vec![10..15];
-        let intervals = search_intervals(&ranges, None, &(0..5), 5);
+        let ranges = std::slice::from_ref(&(10..15));
+        let intervals = search_intervals(ranges, None, &(0..5), 5);
         assert!(intervals.is_empty());
     }
 
     #[test]
     fn fully_contained_range_is_translated_to_local_offsets() {
-        let ranges = vec![12..15];
+        let ranges = std::slice::from_ref(&(12..15));
 
         // src_span 10..20 -> local text "0123456789"
-        let intervals = search_intervals(&ranges, None, &(10..20), 10);
+        let intervals = search_intervals(ranges, None, &(10..20), 10);
         assert_eq!(intervals, vec![(2..5, false)]);
     }
 
     #[test]
     fn range_overlapping_start_is_clipped() {
-        let ranges = vec![5..15];
-        let intervals = search_intervals(&ranges, None, &(10..20), 10);
+        let ranges = std::slice::from_ref(&(5..15));
+        let intervals = search_intervals(ranges, None, &(10..20), 10);
         assert_eq!(intervals, vec![(0..5, false)]);
     }
 
     #[test]
     fn range_overlapping_end_is_clipped() {
-        let ranges = vec![15..25];
-        let intervals = search_intervals(&ranges, None, &(10..20), 10);
+        let ranges = std::slice::from_ref(&(15..25));
+        let intervals = search_intervals(ranges, None, &(10..20), 10);
         assert_eq!(intervals, vec![(5..10, false)]);
     }
 

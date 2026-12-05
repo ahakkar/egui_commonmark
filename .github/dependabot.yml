@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    versioning-strategy: increase-if-necessary
+    # egui bumps come from upstream merges. The cooldown gives upstream
+    # 30 days: a PR appears only if upstream hasn't bumped egui by then.
+    # See docs/05-merging-upstream.md.
+    cooldown:
+      default-days: 30
+      include: [egui, egui_extras, eframe]
+    groups:
+      egui:
+        patterns: [egui, egui_extras, eframe]
+      cargo:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]

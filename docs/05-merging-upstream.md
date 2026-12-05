@@ -69,6 +69,20 @@ These change no behaviour, so the CHANGELOG doesn't list them, but they conflict
 egui bumps come from upstream merges.
 The fork bumps egui itself only when upstream lags behind an egui release the fork needs.
 
+Dependabot (`.github/dependabot.yml`) waits 30 days after an egui release before it opens a PR for `egui`, `egui_extras` and `eframe`, in one group.
+If an upstream merge brings the bump in by then, no PR appears.
+When the bot's egui PR conflicts with an upstream merge that is still open, close the bot's PR and finish the merge.
+
+## Dependabot's PRs
+
+Dependabot opens PRs every Monday for the `cargo` dependencies and the GitHub Actions.
+`.github/CODEOWNERS` requests a review on each.
+A PR whose CI passes is squash-merged like any other.
+A major bump that needs code changes gets an issue, and the change goes on that issue's branch.
+
+Dependabot bumps only the direct dependencies.
+`rust-toolchain` is bumped by hand, since it matches `rust-version`.
+
 ## The macros
 
 Until #12 is done, the `commonmark!` and `commonmark_str!` macros (`egui_commonmark_macros/src/generator.rs`) lag behind the runtime parser (`egui_commonmark/src/parsers/pulldown.rs`): the fork's layout fixes changed only the runtime parser.

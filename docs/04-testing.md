@@ -42,3 +42,55 @@ The CI job runs the same alias, so the total it reports is the one `cargo cov` r
 The features change which files count.
 A plain `cargo llvm-cov`, with the default features, leaves out `egui_commonmark_backend/src/data_url_loader.rs`, which only `embedded_image` builds, and reports a total higher than CI's.
 When CI checks a new feature, add it to the alias as well.
+
+## Layout snapshots
+
+`snapshots.rs` in `egui_commonmark/src/parsers/pulldown/tests/` renders Markdown files with the default viewer and compares the layout with a snapshot, using [insta](https://insta.rs).
+The fork's other layout tests check single gaps and rects, so a change that no test checks shows up here, whether it comes from a fix or from an upstream merge.
+
+### What a snapshot holds
+
+A snapshot is a text table with one line per piece of text, in the order it was painted:
+
+```text
+      x       y       w      h  text
+    0.0     0.0   435.9   15.0  "Pins #7: the copy icon is painted, and tight list items have no gap by default."
+    0.0     0.0     0.0   30.0  "\n"
+```
+
+The columns are the text's rect in points, rounded to 0.1.
+The viewer draws each line break as a label of its own, so `"\n"` rows are part of the layout too.
+Only text is in the table: bullets, borders, fills and the copy icon of a code block don't have a row.
+No image loaders are installed, so images render as placeholders.
+
+egui's default fonts are bundled with the crate, so a snapshot is the same on every machine and with or without `better_syntax_highlighting`.
+
+The snapshots are in `tests/snapshots/`, named after the test and the input, such as `examples@lists.md.snap` and `fixtures@issue-08-block-quotes.md.snap`.
+
+### Inputs
+
+- `examples`: each `.md` file in `egui_commonmark/examples/markdown/`.
+- `fixtures`: each `.md` file in `tests/layout/`, one per fork issue, named after the issue, such as `issue-08-block-quotes.md`.
+
+A new `.md` file in either directory gets a snapshot with no new code.
+A fixture has a paragraph, first or last, that names the issue it pins and what it shows, such as `Pins #8: block quotes and alerts are spaced like paragraphs.`, so `grep -rn '#8\b'` finds it.
+A new fixture also adds its issue to the `Pins` line of the `fixtures` test.
+
+### Running and reviewing
+
+Install [cargo-insta](https://crates.io/crates/cargo-insta) with `cargo install --locked cargo-insta --version 1.49.0`.
+
+```sh
+cargo insta test --features macros
+cargo insta review
+```
+
+The first runs the tests and saves each snapshot that changed, or that is new, as a `.snap.new` file next to it.
+The second shows each change as a diff and asks whether to accept it.
+An accepted snapshot replaces the old one, and the PR shows its diff.
+
+`cargo test --features macros` runs the same tests and fails on a changed snapshot, but saves the new one only outside CI.
+Git ignores the `.snap.new` files.
+
+Accept a change only when the layout should change.
+When it shouldn't, the diff shows which text moved and by how much.

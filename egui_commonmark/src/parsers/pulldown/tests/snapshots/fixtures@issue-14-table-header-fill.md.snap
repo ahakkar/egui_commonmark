@@ -1,0 +1,14 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/snapshots.rs
+expression: rect_table(path)
+input_file: egui_commonmark/src/parsers/pulldown/tests/layout/issue-14-table-header-fill.md
+---
+      x       y       w      h  text
+    0.0     0.0   250.0   15.0  "Pins #14: a table's header and striped rows."
+    0.0     0.0     0.0   30.0  "\n"
+    0.0    15.0     0.0   30.0  "\n"
+    7.0    39.5    30.3   15.0  "Head"
+    7.0    63.5    22.1   15.0  "one"
+    7.0    87.5    22.7   15.0  "two"
+    7.0   111.5    31.5   15.0  "three"
+    7.0   135.5    24.7   15.0  "four"

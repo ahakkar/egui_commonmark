@@ -1,0 +1,37 @@
+---
+source: egui_commonmark/src/parsers/pulldown/tests/snapshots.rs
+expression: rect_table(path)
+input_file: egui_commonmark/src/parsers/pulldown/tests/layout/issue-15-strong-font.md
+---
+      x       y       w      h  text
+    0.0     0.0   352.2   15.0  "Pins #15: strong text, strong headings and table header cells."
+    0.0     0.0     0.0   30.0  "\n"
+    0.0    15.0     0.0   30.0  "\n"
+    0.0    30.0   101.5   21.0  "Heading one"
+    0.0    30.0     0.0   36.0  "\n"
+    0.0    51.0     0.0   30.0  "\n"
+    0.0    66.0    97.6   20.0  "Heading two"
+    0.0    66.0     0.0   35.0  "\n"
+    0.0    86.0     0.0   30.0  "\n"
+    0.0   101.0   104.0   19.0  "Heading three"
+    0.0   101.0     0.0   34.0  "\n"
+    0.0   120.0     0.0   30.0  "\n"
+    0.0   135.0    90.6   18.0  "Heading four"
+    0.0   135.0     0.0   33.0  "\n"
+    0.0   153.0     0.0   30.0  "\n"
+    0.0   168.0    81.8   17.0  "Heading five"
+    0.0   168.0     0.0   32.0  "\n"
+    0.0   185.0     0.0   30.0  "\n"
+    0.0   200.0    56.7   15.0  "Text with "
+    0.0   200.0    94.6   15.0  "strong"
+    0.0   200.0   160.7   15.0  " words and "
+    0.0   200.0   250.8   15.0  "strong code"
+    0.0   200.0   278.7   15.0  " in it."
+    0.0   200.0     0.0   30.0  "\n"
+    0.0   215.0     0.0   30.0  "\n"
+    7.0   239.5    42.3   15.0  "Header"
+   49.3   239.5     5.9   15.0  "  "
+   55.2   239.5    27.2   15.0  "Cells"
+    7.0   263.5    29.5   15.0  "Body"
+   49.3   263.5     5.9   15.0  "  "
+   55.2   263.5    25.3   15.0  "cells"

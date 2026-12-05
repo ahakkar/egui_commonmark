@@ -41,3 +41,21 @@ jobs:
 
     - name: Test
       run: cargo test --features macros
+
+  docs:
+    runs-on: ubuntu-latest
+    env:
+      RUMDL_VERSION: 0.3.10
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install rumdl
+      run: |
+        mkdir -p ~/rumdl
+        curl -fsSL "https://github.com/rvben/rumdl/releases/download/v$RUMDL_VERSION/rumdl-v$RUMDL_VERSION-x86_64-unknown-linux-musl.tar.gz" \
+          | tar -xz -C ~/rumdl
+        echo "$HOME/rumdl" >> "$GITHUB_PATH"
+
+    # Checks only docs/, as .rumdl.toml sets.
+    - name: Markdown check
+      run: rumdl check

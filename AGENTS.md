@@ -9,6 +9,9 @@ The chapters in `docs/`. Read the one the task needs.
 - [Architecture](docs/02-architecture.md): the crates and how they depend on each
   other, the runtime parser and the macro generator, the features and the code each
   turns on, what each source file holds, and what `CommonMarkCache` keeps.
+- [Rendering](docs/03-rendering.md): how the parser turns Markdown into widgets,
+  the spacing model, why a table takes two passes, the viewport cache, the search
+  across frames, and where the macros' layout differs.
 - [Testing](docs/04-testing.md): how to measure coverage, the floor CI checks, the
   layout snapshots, and the dependency checks with cargo-deny.
 - [Merging upstream](docs/05-merging-upstream.md): how to merge `upstream/master`,

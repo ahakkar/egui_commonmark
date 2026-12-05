@@ -1,0 +1,25 @@
+flowchart TD
+    frame["A frame of show_scrollable"]
+    cache{"Viewport cache on?"}
+    whole["Draw the whole document in the scroll area"]
+    known{"Page size known?"}
+    full["Full render: draw the whole document"]
+    record["Record the split points, the heading positions and the page size"]
+    images{"An image still loading?"}
+    drop["Drop what was recorded"]
+    slice["Find the split points around the view"]
+    skip["Reserve empty space for the blocks above"]
+    draw["Draw the blocks from the split point above the view to the one below it"]
+    width{"Width changed?"}
+    clear["Drop the split points and the page size"]
+    next["Next frame"]
+
+    frame --> cache
+    cache -->|"no"| whole --> next
+    cache -->|"yes"| known
+    known -->|"no"| full --> record --> images
+    images -->|"yes"| drop --> next
+    images -->|"no"| next
+    known -->|"yes"| slice --> skip --> draw --> width
+    width -->|"yes"| clear --> next
+    width -->|"no"| next

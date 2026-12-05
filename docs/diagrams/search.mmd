@@ -1,0 +1,27 @@
+sequenceDiagram
+    participant App as The app
+    participant Cache as CommonMarkCache
+    participant Viewer as The viewer
+    participant Egui as egui
+
+    App->>Cache: set the query and the options
+    App->>Cache: find the matches in the document's text
+    Cache->>Cache: make the match nearest the view active and ask for a scroll
+    App->>Viewer: show the document
+    Viewer->>Cache: read the matches and take the scroll request
+    Viewer->>Egui: draw the labels, with the matches highlighted
+    Viewer->>Cache: record where each drawn match is
+    App->>Cache: go to the next or the previous match
+    Cache->>Cache: make that match active and ask for a scroll
+    App->>Viewer: show the document
+    Viewer->>Cache: take the scroll request
+    alt The whole document is drawn
+        Viewer->>Egui: scroll the active match's label to the middle of the view
+    else Only the part in view is drawn, and the match is outside it
+        Viewer->>Egui: scroll to where the match was last seen, or to its block, and discard the pass
+        Egui->>Viewer: run the pass again at the new scroll offset
+        Viewer->>Egui: scroll the active match's label to the middle of the view
+        Viewer->>Cache: ask again if the match wasn't drawn
+    end
+    Egui->>App: paint the scroll in a later frame
+    App->>Cache: after the user scrolls, sync the active match to the view

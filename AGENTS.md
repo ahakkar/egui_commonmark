@@ -4,6 +4,8 @@
 
 The chapters in `docs/`. Read the one the task needs.
 
+- [Features](docs/01-features.md): what the crate offers, from the Markdown it
+  supports to search, images, the render hooks and the fork's own options.
 - [Testing](docs/04-testing.md): how to measure coverage, the floor CI checks, the
   layout snapshots, and the dependency checks with cargo-deny.
 - [Merging upstream](docs/05-merging-upstream.md): how to merge `upstream/master`,

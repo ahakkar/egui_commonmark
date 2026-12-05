@@ -71,6 +71,8 @@ commonmark_str!(ui, &mut cache, "content.md");
 For an easy intro check out the `hello_world` example. To see all the different
 features egui_commonmark has to offer check out the `book` example.
 
+[docs/01-features.md](docs/01-features.md) gives an overview of the crate's features.
+
 ## FAQ
 
 ### URL is not displayed when hovering over a link

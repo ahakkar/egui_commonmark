@@ -10,6 +10,9 @@
   // Paragraphs are 12pt for reading on screen, and the rest is smaller.
   set text(size: 12pt)
   set par(justify: false)
+  // Lists are indented from the text, as in Word.
+  set list(indent: 1em)
+  set enum(indent: 1em)
 
   set table(
     stroke: 0.5pt + luma(180),

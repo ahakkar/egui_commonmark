@@ -1,0 +1,33 @@
+flowchart TD
+    app["The app"]
+
+    subgraph main["egui_commonmark"]
+        viewer["CommonMarkViewer"]
+        parser["Runtime parser"]
+    end
+
+    subgraph macros["egui_commonmark_macros"]
+        generator["Macro generator"]
+    end
+
+    generated["Generated code in the app"]
+
+    subgraph backend["egui_commonmark_backend"]
+        shared["Event helpers and options"]
+        elements["Elements"]
+        cache["CommonMarkCache"]
+    end
+
+    egui["egui"]
+
+    app -->|"every frame"| viewer
+    viewer --> parser
+    app -->|"commonmark! at compile time"| generator
+    generator -->|"expands to"| generated
+    parser --> shared
+    generator --> shared
+    parser --> elements
+    generated --> elements
+    parser --> cache
+    generated --> cache
+    elements --> egui

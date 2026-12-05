@@ -64,6 +64,10 @@ These change no behaviour, so the CHANGELOG doesn't list them, but they conflict
 
   The blank line commits are in `.git-blame-ignore-revs`.
 
+- #91 replaced the body of `ARCHITECTURE.md` with a link to [Architecture](02-architecture.md).
+  When upstream changes `ARCHITECTURE.md`, the merge conflicts on it.
+  Keep the link, and add what upstream's change says to the chapter.
+
 ## egui versions
 
 egui bumps come from upstream merges.

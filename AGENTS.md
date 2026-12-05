@@ -6,6 +6,13 @@ State what changed, not why. Leave explanations, background and how-to-use notes
 to the docs, the issue and the PR. An entry can be longer when the change needs it,
 but most need only a sentence or two.
 
+## Tests
+
+- A new test gets a doc comment line that names the issue it pins, at the end of its
+  doc comment: `/// Pins #22.`, or `/// Pins #3 and #22.` for a test that pins
+  several. A change that makes an existing test check its new behaviour adds its
+  issue to that test's line.
+
 ## Formatting
 
 - Blank lines: [unclump](https://crates.io/crates/unclump) requires blank lines around

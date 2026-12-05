@@ -92,6 +92,7 @@ fn assert_close(a: f32, b: f32) {
     assert!((a - b).abs() < 0.5, "{a} != {b}");
 }
 
+/// Pins #3.
 #[test]
 fn table_in_loose_list_item_is_spaced_as_at_top_level() {
     let top = layout("Item\n\n| Cell |\n|---|\n| x |\n\nAfter\n");
@@ -100,6 +101,7 @@ fn table_in_loose_list_item_is_spaced_as_at_top_level() {
     assert_close(space(&list, "x", "After"), space(&top, "x", "After"));
 }
 
+/// Pins #3.
 #[test]
 fn code_block_in_loose_list_item_is_spaced_as_at_top_level() {
     let top = layout("Item\n\n```\ncode\n```\n\nAfter\n");
@@ -108,6 +110,7 @@ fn code_block_in_loose_list_item_is_spaced_as_at_top_level() {
     assert_close(space(&list, "code", "After"), space(&top, "code", "After"));
 }
 
+/// Pins #3.
 #[test]
 fn block_quotes_in_loose_list_item_are_a_gap_apart() {
     let gap = paragraph_gap();
@@ -118,6 +121,7 @@ fn block_quotes_in_loose_list_item_are_a_gap_apart() {
     assert_close(space(&list, "Next", "After"), gap);
 }
 
+/// Pins #3.
 #[test]
 fn blocks_in_tight_list_item_start_below_its_text() {
     let gap = paragraph_gap();
@@ -136,6 +140,7 @@ fn blocks_in_tight_list_item_start_below_its_text() {
     }
 }
 
+/// Pins #3 and #5.
 #[test]
 fn loose_list_items_are_a_gap_apart() {
     let gap = paragraph_gap();
@@ -147,6 +152,7 @@ fn loose_list_items_are_a_gap_apart() {
     assert_close(space(&loose, "Two", "After"), gap);
 }
 
+/// Pins #3 and #5.
 #[test]
 fn loose_list_items_are_a_gap_apart_after_a_nested_list() {
     let gap = paragraph_gap();
@@ -156,6 +162,7 @@ fn loose_list_items_are_a_gap_apart_after_a_nested_list() {
     assert_close(space(&list, "b", "Two"), gap);
 }
 
+/// Pins #5.
 #[test]
 fn tight_list_items_are_a_fraction_of_a_row_apart() {
     let gap = paragraph_gap();
@@ -171,6 +178,7 @@ fn tight_list_items_are_a_fraction_of_a_row_apart() {
     }
 }
 
+/// Pins #5.
 #[test]
 fn tight_list_items_in_block_quote_are_a_fraction_of_a_row_apart() {
     let item_gap = item_gap();
@@ -181,6 +189,7 @@ fn tight_list_items_in_block_quote_are_a_fraction_of_a_row_apart() {
     }
 }
 
+/// Pins #5.
 #[test]
 fn tight_list_items_are_a_fraction_of_a_row_apart_when_they_wrap() {
     let long = "word ".repeat(200);
@@ -200,6 +209,7 @@ fn tight_list_items_are_a_fraction_of_a_row_apart_when_they_wrap() {
     );
 }
 
+/// Pins #5.
 #[test]
 fn nested_tight_list_starts_below_its_parent_item() {
     let item_gap = item_gap();
@@ -210,6 +220,7 @@ fn nested_tight_list_starts_below_its_parent_item() {
     assert_close(space(&list, "Two", "c"), 0.0);
 }
 
+/// Pins #5 and #7.
 #[test]
 fn tight_list_items_have_no_gap_by_default() {
     let list = layout("- One\n- Two\n  - a\n  - b\n- Three\n");
@@ -218,6 +229,7 @@ fn tight_list_items_have_no_gap_by_default() {
     assert_close(space(&list, "b", "Three"), 0.0);
 }
 
+/// Pins #5.
 #[test]
 fn list_item_spacing_sets_the_gap_between_tight_list_items() {
     let row = rect(&layout("One\n"), "One").height();
@@ -264,6 +276,7 @@ fn quote_bars(markdown: &str) -> Vec<egui::Rect> {
     bars
 }
 
+/// Pins #8.
 #[test]
 fn top_level_block_quotes_are_a_gap_from_the_blocks_around_them() {
     let gap = paragraph_gap();
@@ -275,6 +288,7 @@ fn top_level_block_quotes_are_a_gap_from_the_blocks_around_them() {
     assert_close(space(&doc, "Second quote", "End"), gap);
 }
 
+/// Pins #8.
 #[test]
 fn top_level_alerts_are_a_gap_from_the_blocks_around_them() {
     let gap = paragraph_gap();
@@ -286,6 +300,7 @@ fn top_level_alerts_are_a_gap_from_the_blocks_around_them() {
     assert_close(space(&doc, "Tip", "Tip body"), gap);
 }
 
+/// Pins #8.
 #[test]
 fn alerts_in_list_items_have_a_gap_below_the_title() {
     let gap = paragraph_gap();
@@ -295,6 +310,7 @@ fn alerts_in_list_items_have_a_gap_below_the_title() {
     assert_close(space(&list, "Body", "Next"), gap);
 }
 
+/// Pins #8.
 #[test]
 fn blocks_in_top_level_block_quote_are_a_gap_apart() {
     let gap = paragraph_gap();
@@ -305,6 +321,7 @@ fn blocks_in_top_level_block_quote_are_a_gap_apart() {
     assert_close(space(&doc, "Three", "After"), gap);
 }
 
+/// Pins #8.
 #[test]
 fn nested_block_quotes_are_a_gap_from_the_blocks_around_them() {
     let gap = paragraph_gap();
@@ -319,6 +336,7 @@ fn nested_block_quotes_are_a_gap_from_the_blocks_around_them() {
     assert_close(space(&doc, "Outer two", "After"), gap);
 }
 
+/// Pins #8.
 #[test]
 fn last_block_in_top_level_block_quote_is_spaced_as_at_top_level() {
     for block in [
@@ -345,6 +363,7 @@ fn last_block_in_top_level_block_quote_is_spaced_as_at_top_level() {
     }
 }
 
+/// Pins #8.
 #[test]
 fn block_quote_at_the_start_of_the_document_starts_at_the_top() {
     let paragraph = layout("Text\n");
@@ -352,6 +371,7 @@ fn block_quote_at_the_start_of_the_document_starts_at_the_top() {
     assert_close(rect(&quote, "Text").top(), rect(&paragraph, "Text").top());
 }
 
+/// Pins #8.
 #[test]
 fn block_quote_bar_covers_its_text() {
     for (markdown, first, last) in [
@@ -367,6 +387,7 @@ fn block_quote_bar_covers_its_text() {
     }
 }
 
+/// Pins #11.
 #[test]
 fn nested_block_quote_has_a_bar_of_its_own_inside_its_parent() {
     let markdown = "> Outer\n>\n> > Nested\n>\n> Outer two\n\nAfter\n";
@@ -383,6 +404,7 @@ fn nested_block_quote_has_a_bar_of_its_own_inside_its_parent() {
     assert_close(rect(&doc, "Outer two").left(), rect(&doc, "Outer").left());
 }
 
+/// Pins #8.
 #[test]
 fn viewport_cache_renders_block_quotes_as_a_full_render_does() {
     use crate::CommonMarkScrollOptions;
@@ -460,6 +482,7 @@ fn viewport_cache_renders_block_quotes_as_a_full_render_does() {
     assert!(compared > 10, "only {compared} texts were compared");
 }
 
+/// Pins #11.
 #[test]
 fn table_in_block_quote_is_rendered_as_at_top_level() {
     let top = layout("| Cell |\n|---|\n| x |\n\nAfter\n");
@@ -472,6 +495,7 @@ fn table_in_block_quote_is_rendered_as_at_top_level() {
     assert_close(space(&quote, "x", "After"), space(&top, "x", "After"));
 }
 
+/// Pins #11.
 #[test]
 fn definition_list_in_block_quote_is_rendered_as_at_top_level() {
     let top = layout("Term\n: Definition\n\nAfter\n");
@@ -489,6 +513,7 @@ fn definition_list_in_block_quote_is_rendered_as_at_top_level() {
     assert_close(space(&quote, "Definition", "After"), paragraph_gap());
 }
 
+/// Pins #11.
 #[test]
 fn list_item_in_block_quote_wraps_as_at_top_level() {
     /// The left edges of the rows of `text` in `markdown`, as rendered
@@ -552,6 +577,7 @@ fn list_item_in_block_quote_wraps_as_at_top_level() {
     }
 }
 
+/// Pins #5.
 #[test]
 fn list_item_spacing_does_not_change_loose_lists() {
     let markdown = "- One\n\n- Two\n\nAfter\n";

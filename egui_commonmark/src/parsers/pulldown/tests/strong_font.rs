@@ -123,6 +123,7 @@ const STRONG: [&str; 8] = [
     "in table",
 ];
 
+/// Pins #15.
 #[test]
 fn default_viewer_keeps_the_family_of_strong_text() {
     let (pieces, strong) = render(CommonMarkViewer::new, DOCUMENT);
@@ -137,6 +138,7 @@ fn default_viewer_keeps_the_family_of_strong_text() {
     assert_ne!(piece(&pieces, "Head").color, strong);
 }
 
+/// Pins #15.
 #[test]
 fn strong_text_uses_the_strong_family() {
     let (pieces, strong) = render(
@@ -161,6 +163,7 @@ fn strong_text_uses_the_strong_family() {
 
 const TABLE: &str = "| Head | **Strong** after |\n|---|---|\n| body | **in body** |\n";
 
+/// Pins #15.
 #[test]
 fn strong_table_header_without_a_family() {
     let (pieces, strong) = render(|| CommonMarkViewer::new().table_header_strong(true), TABLE);
@@ -173,6 +176,7 @@ fn strong_table_header_without_a_family() {
     assert_ne!(piece(&pieces, "body").color, strong);
 }
 
+/// Pins #15.
 #[test]
 fn strong_table_header_uses_the_strong_family() {
     let (pieces, strong) = render(

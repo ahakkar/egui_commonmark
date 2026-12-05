@@ -310,6 +310,7 @@ fn assert_number_level(frame: &Frame, number: &str, item: &str) {
     );
 }
 
+/// Pins #22, #24 and #25.
 #[test]
 fn tight_list_markers_are_level_with_their_text() {
     for case in cases() {
@@ -327,6 +328,7 @@ fn tight_list_markers_are_level_with_their_text() {
     }
 }
 
+/// Pins #22, #24 and #25.
 #[test]
 fn loose_list_markers_are_level_with_their_text() {
     for case in cases() {
@@ -346,6 +348,7 @@ fn loose_list_markers_are_level_with_their_text() {
     }
 }
 
+/// Pins #24 and #25.
 #[test]
 fn task_list_checkboxes_sit_on_the_baseline() {
     for case in cases() {
@@ -370,6 +373,7 @@ fn task_list_checkboxes_sit_on_the_baseline() {
     }
 }
 
+/// Pins #24.
 #[test]
 fn line_gap_is_below_the_text() {
     let case = Case {
@@ -393,6 +397,7 @@ fn line_gap_is_below_the_text() {
     assert_within(baseline(with), baseline(without), 0.0, "the baselines");
 }
 
+/// Pins #22.
 #[test]
 fn definition_text_stays_on_one_baseline() {
     for case in cases() {
@@ -421,6 +426,7 @@ fn code_is_taller(frame: &Frame, t: &str) -> bool {
     font_height(text(frame, "code")) > font_height(text(frame, t))
 }
 
+/// Pins #25.
 #[test]
 fn text_after_inline_code_stays_on_the_baseline() {
     for case in cases() {
@@ -442,6 +448,7 @@ fn text_after_inline_code_stays_on_the_baseline() {
 
 /// The text after inline code at the start of a list item is as far below its bullet
 /// as the text of an item without inline code
+/// Pins #25.
 #[test]
 fn list_item_text_after_inline_code_is_where_it_is_without_code() {
     for case in cases() {

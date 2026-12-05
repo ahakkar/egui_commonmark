@@ -86,13 +86,8 @@ but most need only a sentence or two.
   doc comment: `/// Pins #22.`, or `/// Pins #3 and #22.` for a test that pins
   several. A change that makes an existing test check its new behaviour adds its
   issue to that test's line.
-- Layout snapshots: `cargo insta test --features macros` runs the tests and saves
-  the snapshots that changed, and `cargo insta review` shows each diff and accepts
-  or rejects it. Accept a change only when the layout should change. Install
-  [cargo-insta](https://crates.io/crates/cargo-insta) with
-  `cargo install --locked cargo-insta --version 1.49.0`. The
-  [Testing](docs/04-testing.md) chapter says what a snapshot holds and how to add
-  an input.
+- Layout snapshots: [Testing](docs/04-testing.md#layout-snapshots) says how to
+  run and review them, what a snapshot holds and how to add an input.
 
 ## Formatting
 

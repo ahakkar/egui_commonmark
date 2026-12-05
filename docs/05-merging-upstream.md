@@ -38,7 +38,7 @@ A squash merge leaves out upstream's commits from `master`'s history, so the nex
   grep -n 'ahakkar/egui_commonmark' CHANGELOG.md
   ```
 
-- Each of the fork's tests names the issue it pins in its doc comment (`/// Pins #22.`).
+- Each of the fork's tests names the issue it pins, as [AGENTS.md](../AGENTS.md#tests) says.
   This finds the tests behind an entry:
 
   ```sh
@@ -73,9 +73,8 @@ These change no behaviour, so the CHANGELOG doesn't list them, but they conflict
 egui bumps come from upstream merges.
 The fork bumps egui itself only when upstream lags behind an egui release the fork needs.
 
-Dependabot (`.github/dependabot.yml`) waits 30 days after an egui release before it opens a PR for `egui`, `egui_extras` and `eframe`, in one group.
+Dependabot (`.github/dependabot.yml`) opens one PR for `egui`, `egui_extras` and `eframe`, after the cooldown in [Dependabot's PRs](#dependabots-prs).
 If an upstream merge brings the bump in by then, no PR appears.
-The wait is the cooldown all crates get, described in [Dependabot's PRs](#dependabots-prs).
 When the bot's egui PR conflicts with an upstream merge that is still open, close the bot's PR and finish the merge.
 
 ## Dependabot's PRs
@@ -95,22 +94,12 @@ Dependabot bumps only the direct dependencies.
 
 ## The macros
 
-Until #12 is done, the `commonmark!` and `commonmark_str!` macros (`egui_commonmark_macros/src/generator.rs`) lag behind the runtime parser (`egui_commonmark/src/parsers/pulldown.rs`): the fork's layout fixes changed only the runtime parser.
-Upstream keeps the two in step, so an upstream change to one of them may need to be ported to the other by hand, against the fork's version of it.
+Upstream keeps the macro generator (`egui_commonmark_macros/src/generator.rs`) and the runtime parser (`egui_commonmark/src/parsers/pulldown.rs`) in step, but the fork's differ until #12 is done, as [Rendering](03-rendering.md#the-macros) says.
+An upstream change to one of them may need to be ported to the other by hand, against the fork's version of it.
 
 ## After the merge
 
-Run what CI runs:
-
-```sh
-cargo fmt --check
-git ls-files -z '*.rs' | xargs -0 --no-run-if-empty unclump
-cargo clippy --all-targets -- -Dwarnings
-cargo lint -- -Dwarnings
-cargo test --features macros
-cargo deny check
-rumdl check
-```
+Run what CI runs, the commands in [AGENTS.md](../AGENTS.md#workflow).
 
 A failing fork test means upstream changed something the fork pins.
 Keep the fork's behaviour unless the issue the test pins says otherwise, and say in the PR which tests failed and how they were fixed.

@@ -103,3 +103,14 @@ Upstream collects its entries under `## Unreleased` and renames that section to 
   Remove from `## Unreleased` the upstream entries that the release's section now lists, and leave the fork's.
 - A fork entry stays when upstream changes the same code, unless upstream's change makes it wrong.
   Then fix the entry, or remove it if upstream now does the same.
+
+## Recording the merge's cost
+
+#47 asks whether the fork should stop merging upstream, and the answer depends on what the merges cost.
+After each upstream merge, comment on #47 with:
+
+- how long the merge took,
+- which files conflicted, and whether the conflicts were in code the fork changed,
+- which of upstream's changes the fork needs, such as an egui bump, and which it doesn't.
+
+Then check the signs #47 lists, and say in the comment whether any of them holds.

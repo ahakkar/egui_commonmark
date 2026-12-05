@@ -10,7 +10,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     # Restores the registry, the compiled dependencies in target/ and the binaries
     # `cargo install` put in ~/.cargo/bin from the last run, and saves them after
@@ -44,7 +44,7 @@ jobs:
   deny:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install cargo-deny
       uses: taiki-e/install-action@v2
@@ -60,7 +60,7 @@ jobs:
   msrv:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     # The runner's stable cargo reads the manifest, so this step doesn't install
     # the toolchain in rust-toolchain. RUSTUP_TOOLCHAIN overrides that file for
@@ -91,7 +91,7 @@ jobs:
       # line coverage misses on a line that runs only partly.
       REGION_FLOOR: 90
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     # Restores the registry, the compiled dependencies in target/ and the binaries
     # `cargo install` put in ~/.cargo/bin from the last run, and saves them after
@@ -127,7 +127,7 @@ jobs:
     env:
       RUMDL_VERSION: 0.3.10
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install rumdl
       run: |

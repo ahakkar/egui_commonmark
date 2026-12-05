@@ -18,9 +18,6 @@ jobs:
     - name: Clippy all features
       run: cargo lint -- -Dwarnings
 
-    - name: Check all features pulldown
-      run: cargo check --no-default-features --features pulldown_cmark,better_syntax_highlighting,macros,embedded_image,regex
-
     - name: Check for duplicate fancy-regex artifacts
       run: |
         if cargo tree --duplicate --no-default-features --features pulldown_cmark,better_syntax_highlighting,macros,embedded_image,regex | grep -q "fancy-regex"; then

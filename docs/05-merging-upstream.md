@@ -1,0 +1,108 @@
+# Merging upstream
+
+This fork's changes stay in the fork: upstream doesn't accept them. Each merge of
+upstream's `master` has to keep them. This chapter says how to merge and what to
+watch for.
+
+## Remotes and branch
+
+`origin` is this fork, `ahakkar/egui_commonmark`. `upstream` is
+`lampsitter/egui_commonmark`. A clone that lacks `upstream` adds it once:
+
+```sh
+git remote add upstream https://github.com/lampsitter/egui_commonmark.git
+```
+
+The merge goes on a branch of its own and through a PR, like any other change:
+
+```sh
+git fetch upstream
+git switch master
+git pull
+git switch -c merge-upstream
+git merge upstream/master
+```
+
+Name the branch after what it brings in when that is a release, for example
+`merge-upstream-0.28`.
+
+## The fork's changes
+
+- The CHANGELOG lists every change users of the crate see. An entry is a fork
+  change when it links an issue in this repo:
+
+  ```sh
+  grep -n 'ahakkar/egui_commonmark' CHANGELOG.md
+  ```
+
+- Each of the fork's tests names the issue it pins in its doc comment
+  (`/// Pins #22.`). This finds the tests behind an entry:
+
+  ```sh
+  grep -rnE 'Pins .*#22\b' --include='*.rs' .
+  ```
+
+## Fork changes without a CHANGELOG entry
+
+These change no behaviour, so the CHANGELOG doesn't list them, but they conflict in
+a merge.
+
+- #18 moved the tests out of `egui_commonmark/src/parsers/pulldown.rs` into
+  `egui_commonmark/src/parsers/pulldown/tests/`. Upstream's `perf_tests` module at
+  the end of `pulldown.rs` is now `pulldown/tests/perf.rs`. When upstream changes
+  that module, the merge conflicts on it or puts it back in `pulldown.rs`. Apply the
+  change to `perf.rs` by hand and keep the module out of `pulldown.rs`.
+- #27 and PR #26 inserted the blank lines `unclump` requires all through
+  upstream's code. Where upstream changes lines next to one, take upstream's change,
+  then run `cargo fmt` and `unclump --fix` again:
+
+  ```sh
+  cargo fmt
+  git ls-files -z '*.rs' | xargs -0 --no-run-if-empty unclump --fix
+  ```
+
+  The blank line commits are in `.git-blame-ignore-revs`.
+
+## egui versions
+
+egui bumps come from upstream merges. The fork bumps egui itself only when upstream
+lags behind an egui release the fork needs.
+
+## The macros
+
+Until #12 is done, the `commonmark!` and `commonmark_str!` macros
+(`egui_commonmark_macros/src/generator.rs`) lag behind the runtime parser
+(`egui_commonmark/src/parsers/pulldown.rs`): the fork's layout fixes changed only
+the runtime parser. Upstream keeps the two in step, so an upstream change to one of
+them may need to be ported to the other by hand, against the fork's version of it.
+
+## After the merge
+
+Run what CI runs:
+
+```sh
+cargo fmt --check
+git ls-files -z '*.rs' | xargs -0 --no-run-if-empty unclump
+cargo clippy --all-targets -- -Dwarnings
+cargo test --features macros
+```
+
+A failing fork test means upstream changed something the fork pins. Keep the fork's
+behaviour unless the issue the test pins says otherwise, and say in the PR which
+tests failed and how they were fixed.
+
+## The CHANGELOG
+
+Upstream's entries and the fork's stay side by side in `CHANGELOG.md`. Upstream
+collects its entries under `## Unreleased` and renames that section to the version
+when it releases, so both merges below conflict at the top of the file.
+
+- The fork doesn't publish releases. Its entries stay in `## Unreleased`, at the
+  top of the file, above upstream's newest version.
+- Upstream's Unreleased entries go into the fork's `## Unreleased`, under the same
+  headings (Added, Changed, Fixed). Their links tell them apart.
+- When upstream releases a version, its section goes right below `## Unreleased`,
+  as upstream wrote it. Remove from `## Unreleased` the upstream entries that the
+  release's section now lists, and leave the fork's.
+- A fork entry stays when upstream changes the same code, unless upstream's change
+  makes it wrong. Then fix the entry, or remove it if upstream now does the same.

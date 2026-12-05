@@ -1,5 +1,12 @@
 # Notes for agents
 
+## Docs
+
+The chapters in `docs/`. Read the one the task needs.
+
+- [Merging upstream](docs/05-merging-upstream.md): how to merge `upstream/master`
+  and keep the fork's changes.
+
 ## CHANGELOG entries
 
 State what changed, not why. Leave explanations, background and how-to-use notes

@@ -12,6 +12,7 @@ on:
     branches: [ master ]
     paths: [ Cargo.lock, '**/Cargo.toml', deny.toml, .github/workflows/advisories.yml ]
   schedule:
+    # Minute, hour, day of month, month, day of week: every Monday at 06:00 UTC.
     - cron: '0 6 * * 1'
   workflow_dispatch:
 

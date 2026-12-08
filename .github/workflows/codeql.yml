@@ -1,0 +1,78 @@
+name: CodeQL
+
+# Analyses the Rust code and the GitHub Actions workflows with CodeQL's default
+# queries. A PR analyses only the languages whose files it changes, which the
+# `changes` job finds. A push to master, the weekly run and a manual run analyse
+# both. This workflow replaces CodeQL's default setup, which is turned off in the
+# repository settings: an analysis from this workflow can't be uploaded while it
+# is on.
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  schedule:
+    # Minute, hour, day of month, month, day of week: every Monday at 06:00 UTC.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Sets `languages` to a JSON array of the languages to analyse. On a PR, Rust is
+  # in it when the PR changes a .rs file, a Cargo.toml, Cargo.lock or this
+  # workflow, and Actions when it changes a file in .github/workflows/.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      languages: ${{ steps.match.outputs.languages }}
+    steps:
+    - name: Match changed files
+      id: match
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR: ${{ github.event.pull_request.number }}
+      run: |
+        if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+          echo 'languages=["rust","actions"]' >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
+        languages=()
+        if grep -qE '\.rs$|(^|/)Cargo\.(toml|lock)$|^\.github/workflows/codeql\.yml$' <<< "$files"; then
+          languages+=(rust)
+        fi
+        if grep -qE '^\.github/workflows/' <<< "$files"; then
+          languages+=(actions)
+        fi
+        echo "languages=$(jq -cn '$ARGS.positional' --args "${languages[@]}")" >> "$GITHUB_OUTPUT"
+
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    needs: changes
+    if: needs.changes.outputs.languages != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(needs.changes.outputs.languages) }}
+    steps:
+    - uses: actions/checkout@v7
+
+    # Neither language needs a build: the Rust extractor reads the sources.
+    - name: Initialize CodeQL
+      uses: github/codeql-action/init@v4
+      with:
+        languages: ${{ matrix.language }}
+        build-mode: none
+
+    # The category is the one default setup used, so the alerts it found carry over.
+    - name: Perform CodeQL Analysis
+      uses: github/codeql-action/analyze@v4
+      with:
+        category: /language:${{ matrix.language }}

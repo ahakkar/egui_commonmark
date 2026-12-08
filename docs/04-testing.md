@@ -173,3 +173,18 @@ To run the check locally, give `cargo` the version in `rust-version`, here 1.95:
 ```sh
 cargo +1.95 msrv
 ```
+
+## CodeQL
+
+`.github/workflows/codeql.yml` runs [CodeQL](https://codeql.github.com) with its default queries on the Rust code and on the GitHub Actions workflows, and GitHub shows the alerts under the repository's code scanning.
+The workflow replaces CodeQL's default setup, which is turned off in the repository settings, because GitHub doesn't take an analysis from a workflow while default setup is on.
+
+| Analysis | Runs on a PR that changes | Also runs |
+| --- | --- | --- |
+| Rust | A `.rs` file, a `Cargo.toml`, `Cargo.lock` or `codeql.yml` | On every push to `master`, every Monday and when run by hand |
+| Actions | A file in `.github/workflows/` | The same |
+
+The `changes` job lists the files a PR changes and picks the analyses to run.
+A PR that changes neither, such as one that changes only the docs, runs none.
+CodeQL isn't a required check, so a PR that skips an analysis can still be merged.
+If it becomes one, a skipped analysis needs a job that reports success in its place, because a PR waits for a required check that never runs.
